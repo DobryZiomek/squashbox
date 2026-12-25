@@ -1,0 +1,567 @@
+# This is an example, and a good one to begin with. A mod is a folder with a file called mod.txt
+# in it, and this is one. Everything after a # is a note for whoever reads it. The guide to all
+# of this is MODDING.md. In the game, "Mods" and then "Workshop" lets you change this one: you
+# get a copy of your own.
+
+name = Kitchen Chaos
+author = SQUASHBOX
+version = 1
+about = Breakfast fights back. Put bread on the stove, feed the cake to somebody, and mind the pressure cooker.
+
+
+# ---- Bread, toast and what comes after that ------------------------------------------------
+
+# The part between the bars is the picture. Every letter is one pixel, and a dot is empty.
+# The lines below say which colour a letter has and what it is made of.
+[item bread]
+name = Slice of Bread
+about = Put it on something hot.
+weight = 0.4
+grip = 8 9
+|..NNNNN...NNNNN..|
+|.NNNttNN.NNttNNN.|
+|NNtttttttttttttNN|
+|NNtttttttttttttNN|
+|NtttttttTtttttttN|
+|NtttttttttttttttN|
+|NNttttttttTttttNN|
+|.NtttttttttttttN.|
+|.NtttTtttttttttN.|
+|.NtttttttttttttN.|
+|.NttttttttttTttN.|
+|.NtttttTtttttttN.|
+|.NtTtttttttttttN.|
+|.NtttttttttttttN.|
+|.NNNNNNNNNNNNNNN.|
+colour N = #a8713c straw
+colour t = #f8dfac straw
+colour T = #e8bd7c straw
+when hot 80: become toast, say "Toast!", sound Pop
+
+# "like" takes everything from another thing. Only what is different has to be written down.
+[item toast]
+name = Toast
+about = Golden brown. It won't stay that way on a stove.
+like = bread
+tint = #a8652a 65%
+when hot 170: become burnt_toast, smoke 12, say "Oh."
+
+[item burnt_toast]
+name = Burnt Toast
+about = Falls to dust if you look at it the wrong way.
+like = bread
+made of = coal
+# Colours of the old picture, and what becomes of them.
+colour #f8dfac = #3a3238
+colour #e8bd7c = #241f26
+colour #a8713c = #17131a
+when hit 160: crumble
+every 0.6 seconds: if hot 60, smoke 1
+
+# A rule goes through its steps one after the other. "wait" takes its time.
+[item toaster]
+name = Toaster
+about = Use it, count to one, and duck.
+weight = 3
+grip = 6 12
+|..................................|
+|..................................|
+|......kkkkkkkk..kkkkkkkk..........|
+|....sskkkkkkkksskkkkkkkkss........|
+|..ssssswwwwwwwwwwwwwwwwsssss......|
+|..sswwssssssssssssssssssssss......|
+|.ssswssssssssssssssssssssssss.....|
+|.sswsssssssssssssssssssssssss.....|
+|.sswsssssssssssssssssssssssssk....|
+|.swwwswswswswswswswswswswswswk....|
+|.sswssssssssssssssssssssssssskrrrr|
+|.sswsssssddsssssssssssssssssskrrrr|
+|.sSwSsSsdwddSsSsSsSsSsSsSsSsSkRRRR|
+|.SswsSssddddsSsddddddddssSsssk....|
+|.sSwSsSSddddSsSSSsSSSsSSSsSSSk....|
+|.SsSsSsSsddSsSsddddddddSsSsSsk....|
+|.SSSSSSSSSSSSSSSSSSSSSSSSSSSSk....|
+|.SSSSSSSSSSSSSSSSSSSSSSSSSSSSS....|
+|.ddddddddddddddddddddddddddddd....|
+|...fffff...............fffff......|
+|...fffff...............fffff......|
+|...fffff...............fffff......|
+colour w = #f4f1e4 metal
+colour s = #9aa1b3 metal
+colour S = #6d7489 metal
+colour d = #474c60 metal
+colour k = #1a1423 metal
+colour f = #25242e rubber
+colour r = #dd5c48 plastic
+colour R = #8a2a2e plastic
+when used: sound Click, light 60 orange 0.9, wait 1, sound Pop, smoke 5, spawn toast 2 up 420
+
+
+# ---- Things that make a mess ---------------------------------------------------------------
+
+[item egg]
+name = Egg
+about = Handle with care. Or don't.
+made of = glass
+weight = 0.3
+grip = 5 8
+|....eee....|
+|...eeeee...|
+|..eeeeeeE..|
+|..eeweeeE..|
+|.eeweeeeEe.|
+|.eeweeeeEE.|
+|eeeeeeeeEEE|
+|eeeeeeeEEED|
+|eeeeeeEEEDD|
+|eeeeeEEEDDD|
+|.eeeEEEDDD.|
+|.eeEEEDDDD.|
+|..EEEDDDD..|
+|....DDD....|
+colour e = #ffe8c2
+colour E = #dfc192
+colour D = #c6a274
+colour w = #f4f1e4
+when hit 150: break
+when broken: splash batter 14, sound Crunch
+
+# Liquids can harden. The solid thing looks like whatever stands behind "into".
+[liquid batter]
+name = Pancake Batter
+about = Runs about for eight seconds, then breakfast is ready.
+colour = #f3d98c
+thick = 55%
+does = nothing
+hardens after = 8
+into = pancake
+
+[item pancake]
+name = Pancake
+about = Flat, soft and a little burnt.
+weight = 0.4
+friction = 0.9
+grip = 12 3
+|.....NNNNttttttNNNN.....|
+|..ttttyyyyyyyyyttttttt..|
+|NttttttttttttttttNtttttN|
+|NNttNtttttttttttttttttNN|
+|..NNNNttttttttttttNNNN..|
+|.....NNNNNNNNNNNNNN.....|
+colour t = #cf9a58 straw
+colour N = #a8713c straw
+colour y = #e8bd7c straw
+
+# A gun can shoot liquids, too. "muzzle" is where they come out.
+[item ketchup]
+name = Ketchup
+about = Folk think it is juice. Nobody has the heart to tell them.
+made of = plastic
+weight = 1
+gun = liquid ketchup
+automatic = yes
+speed = 420
+kick = 0
+grip = 5 9 aimed
+muzzle = 26 5
+|..........................|
+|Dprprpeeeeeeeprprp........|
+|Drppppeeeeeeepppprr.......|
+|DrrrrrereeeeerrrrrrEE.....|
+|DRrrrRerRRRReRrrrRrEEww...|
+|DrrrRrerRRRRgrrrRrrEEwwwww|
+|DRrRrRerRRRRgRrRrRrEEwwwww|
+|DRRRRRerRRRReRRRRRrEEww...|
+|DRRRRRereeeeeRRRRRrEE.....|
+|DRRRRReeeeeeeRRRRRr.......|
+|DDRDRDeeeeeeeDRDRD........|
+|..........................|
+colour w = #f4f1e4
+colour e = #ffe8c2
+colour E = #dfc192
+colour p = #f58f70
+colour r = #dd5c48
+colour R = #b93a36
+colour D = #8a2a2e
+colour g = #4a7f3b
+
+[liquid ketchup]
+name = Ketchup
+about = Thick, red and hard to get out of clothes.
+colour = #c2281e
+thick = 78%
+does = juice
+
+[item pepper_mill]
+name = Pepper Mill
+about = Whoever stands near it has to sneeze.
+made of = wood
+weight = 1
+grip = 5 17
+|....yy....|
+|...yyyy...|
+|...mnnN...|
+|..mmmmnN..|
+|.mmlmmnnN.|
+|.nmmmnmNN.|
+|.nnmnnNNN.|
+|.nnnnnnNN.|
+|..NnNNNN..|
+|...NNNN...|
+|...NNNN...|
+|.nmmlmmnN.|
+|.nmmmmnnN.|
+|.NNNNNNNN.|
+|..nmmmnN..|
+|..mmlmnN..|
+|..nmmmnN..|
+|..mmlmmN..|
+|..nmmmnN..|
+|..mmlmnN..|
+|.nmmmmnnN.|
+|.nmmlmmnN.|
+|.mmmmmnnN.|
+|.nmmlmmnN.|
+|.nmmmmnnN.|
+|.ssssssss.|
+colour y = #e4b955 metal
+colour N = #4a2f27
+colour n = #6f4a35
+colour m = #96694a
+colour l = #bd9068
+colour s = #6d7489 metal
+when used: sound Crunch 50% 150%, dust 16 black, wait 0.5, push up 260 folk 130, sound Puff, say "Bless you!"
+
+
+# ---- Dinner ----------------------------------------------------------------------------------
+
+# "toggle" switches it on and off. "always" is for things that go on all the time: whatever is
+# within 30 pixels of its middle gets 22 degrees hotter every second.
+[item stove]
+name = Stove
+about = Whatever stands on it gets hot. Use it to switch it on and off.
+made of = metal
+weight = 90
+light = 60 orange
+|....HHhhhhhhhhhhhhhhHH......HHhhhhhhhhhhhhhhHH....|
+|....HHHHHHHHHHHHHHHHHH......HHHHHHHHHHHHHHHHHH....|
+|KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK|
+|KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK|
+|KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK|
+|.SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.|
+|.SSSSKKKSSSSKKKSSSSSSSSSSSSSSSSSSSSKKKSSSSKKKSSSS.|
+|.SSSKKwKKSSKKwKKSSSSSSkkkkkkkSSSSSKKwKKSSKKwKKSSS.|
+|.SSSKKKKKSSKKKKKSSSSSSkllkllkSSSSSKKKKKSSKKKKKSSS.|
+|.SSSKKKKKSSKKKKKSSSSSSkkkkkkkSSSSSKKKKKSSKKKKKSSS.|
+|.SSSSKKKSSSSKKKSSSSSSSSSSSSSSSSSSSSKKKSSSSKKKSSSS.|
+|.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+|.wWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwWwW.|
+|.wwwwsssssssssssssssssssssssssssssssssssssssswwww.|
+|.wWwWddddddddddddddddddddddddddddddddddddddddwWwW.|
+|.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.|
+|.wWwWwKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKWwWwW.|
+|.WwwwWKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkKwWwww.|
+|.wWwWwKkkkkkiiiiiiiiiiiikkkkkkkkkkkkkkkkkkkKWwWwW.|
+|.wwWwwKkkkkkiiiiiiiiiiiikkkkkkkkkkkkkkkkkkkKwwwWw.|
+|.wWwWwKkkkkkiiiiiiiiiiiikkkkkkkkkkkkkkkkkkkKWwWwW.|
+|.WwWwWKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkKwWwWw.|
+|.wWwWwKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkKWwWwW.|
+|.WwWwWKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkKwWwWw.|
+|.WWwWWKkkvuvuvuvuvuvuvuvuvuvuvuvuvuvuvuvukkKWWWwW.|
+|.WwWwWKkkvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvkkKwWwWw.|
+|.wWWWwKkkvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvkkKWwWWW.|
+|.WwWwWKkkiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiikkKwWwWw.|
+|.WWWWWKkkovovovovovovovovovovovovovovovovkkKWWWWW.|
+|.WwWwWKkkooooooooooooooooooooooooooooooookkKwWwWw.|
+|.WWWWWKkkooooooooooooooooooooooooooooooookkKWWWWW.|
+|.WwWwWKkkooooooooooooooooooooooooooooooookkKwWwWw.|
+|.WWWWWKkkooooooooooooooooooooooooooooooookkKWWWWW.|
+|.WwWWWKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkKWWwWW.|
+|.WWWWWKkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkKWWWWW.|
+|.WWWwWKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKwWWWw.|
+|.WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.|
+|.WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.|
+|.tttttttttttttttttttttttttttttttttttttttttttttttt.|
+|.WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.|
+|.WWWWWWWWWWWWWWWWWWWddddddddddWWWWWWWWWWWWWWWWWWW.|
+|.tttttttttttttttttttttttttttttttttttttttttttttttt.|
+|...kkkkkk................................kkkkkk...|
+|...kkkkkk................................kkkkkk...|
+colour H = #dd5c48 glow 120
+colour h = #ffbe62 glow 150
+colour l = #ffd75e glow 120
+colour w = #f2deb7
+colour W = #dfc192
+colour t = #a38059
+colour s = #9aa1b3
+colour S = #6d7489
+colour d = #474c60
+colour k = #1c1b26
+colour K = #2e2f3d
+colour i = #454858
+colour u = #7a2a1c
+colour v = #b0451a
+colour o = #dd6a22
+when used: toggle, sound Click
+always: if on, heat 22 near 30
+every 0.4 seconds: if on, if chance 30%, smoke 1
+
+# Rules can ask how hot it is.
+[item cooker]
+name = Pressure Cooker
+about = Full of pea soup. The dial is only a decoration.
+weight = 9
+grip = 2 15
+|.................rrrr.................|
+|.................rrrr.................|
+|..................dd..................|
+|.............kkkkkkkkkkkk.............|
+|.............fff..dd..fff.............|
+|...........SSfffsssssSfffSS...........|
+|........SSssssssssssssssssSSSS........|
+|.......SsswwwwwwwwwsssssssssSSS.......|
+|......SssssssssssssssssssssssSSS......|
+|.....SSssssssssssssssssssssssSSSS.....|
+|.....SSSssssssssssssssssssssSSSSS.....|
+|....dddddddddddddddddddddddddddddd....|
+|....dddddddddddddddddddddddddddddd....|
+|.....wwswswssssssSsSsSsSSSSSSdSdd.....|
+|fffffwswswssssssSsSsSSSSSSdSdSdddfffff|
+|fffffwwswswswssssssSsSSSSSSSSdSdSfffff|
+|fffffwswwsssssssSskkkkSSSSdSdSdddfffff|
+|.....wwswswssssskkeeeekkSSSSSdSdd.....|
+|.....wswwwsssssskeeeeerkSSdSdSddd.....|
+|.....wwswswswsskeeeeereekSSSSdSdS.....|
+|.....wswwsssssskegeeereekSdSdSddd.....|
+|.....wwswswsssskegeefeerkSSSSdSdd.....|
+|.....wswwwssssskeeeeeeeekSdSdSddd.....|
+|.....wwswswswssskeeeeeekSSSSSdSdS.....|
+|.....wswwssssssskkeeeekkSSdSdSddd.....|
+|.....wwswswssssssSkkkksSSSSSSdSdd.....|
+|.....wswwwssssssSsSsSSSSSSdSdSddd.....|
+|.....wwswswswssssssSsSSSSSSSSdSdS.....|
+|.....wswssssssssSsSsSSSSSSdSdSddd.....|
+|.....wwswswssssssSsSsSsSSSSSSdSdd.....|
+|......dddddddddddddddddddddddddd......|
+|......dddddddddddddddddddddddddd......|
+colour w = #f4f1e4 metal
+colour s = #9aa1b3 metal
+colour S = #6d7489 metal
+colour d = #474c60 metal
+colour k = #2b2d3d metal
+colour f = #25242e rubber
+colour e = #ffe8c2 glass
+colour r = #d9413f plastic
+colour g = #4a7f3b glass
+when used: say "Put it on the stove."
+every 0.2 seconds: if hot 50, steam 2
+when hot 65: say "Pssss ...", sound Whistle 50% 60%
+when hot 100: say "!!!", shake 3, sound Whistle, wait 1.4, explode 170 splash pea_soup
+
+[liquid pea_soup]
+name = Pea Soup
+about = Does everybody good who gets some on them.
+colour = #8aa63e
+thick = 40%
+heat = 60
+does = graft
+
+[item cake]
+name = Birthday Cake
+about = Use it to make a wish. Throw it if the wish did not come true.
+weight = 2
+light = 90 yellow always
+grip = 17 27
+|..................................|
+|.........A.......A.......A........|
+|........A.......A.......A.........|
+|........FF......FF......FF........|
+|........FF......FF......FF........|
+|........FA......FA......FA........|
+|........bb......pp......gg........|
+|........bb......pp......gg........|
+|........wb......wp......wg........|
+|........bb......pp......gg........|
+|........bw......pw......gw........|
+|.....rr.bb...rr.pp...rr.gg...rr...|
+|..ewwrrwwwwwwrrwwwwwwrrwwwwwwrre..|
+|.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+|..eeeeeeeeeeeeeeeeeeeeeeeeeeeeee..|
+|..eeemeeemeeemmeeemeeemmeeemeeem..|
+|..eeemeeEmeeemneeEneeenmeeEmeeem..|
+|..eeEmmmmmeeemmmmmmeeEmmmmmmeeem..|
+|..nmnmnmnmeeEmnmnmnmnmnmnmnmeeEm..|
+|..mnmmmnmmmnmmmnmmmnmmmnmmmnmmmn..|
+|..eeeeeeeeeeeeeeeeeeeeeeeeeeeeee..|
+|..eeeeeeeeeeeeeeeeeeeeeeeeeeeeee..|
+|..rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr..|
+|..nnmnnnmnnnmnnnmnnnmnnnmnnnmnnn..|
+|..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn..|
+|..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn..|
+|..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn..|
+|..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn..|
+|wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww|
+|...ssssssssssssssssssssssssssss...|
+colour F = #ffd75e straw glow 150
+colour A = #ffb545 straw glow 150
+colour w = #f4f1e4
+colour e = #ffe8c2
+colour E = #dfc192
+colour n = #6f4a35
+colour m = #96694a
+colour r = #d9413f
+colour b = #a8c8f2 straw
+colour p = #f07c8c straw
+colour g = #acd06a straw
+colour s = #9aa1b3 glass
+when used: say "Make a wish!", wait 1.3, say "Happy birthday!", sound Chime, stars 24, notes 10, heal 100 folk 220
+when hit 330: splash cream 26, sound Splat, vanish
+
+[liquid cream]
+name = Whipped Cream
+about = Stays where it lands, for a while.
+colour = #fff4dc
+thick = 80%
+wobbly = 70%
+weight = 0.6
+does = milk
+
+# "point" is a tip that stabs: where it is, where it points and how deep it goes.
+[item fork]
+name = Fork
+about = For very large bites.
+weight = 1.2
+grip = 6 3
+sharp = 0.5
+point = 33 3 right 13
+|.......................ssssssssssw|
+|......................Ssww........|
+|dssswwwwwwws..........Sssssssssssw|
+|dsssssssssssssssssssssSsss........|
+|ddddddddddddddddddddddSssssssssssw|
+|......................Ssss........|
+|.......................ssssssssssw|
+colour w = #f4f1e4 metal
+colour s = #9aa1b3 metal
+colour S = #6d7489 metal
+colour d = #474c60 metal
+
+# Let it drop on somebody.
+[item chef_hat]
+name = Chef's Hat
+about = Stays on the head it lands on.
+made of = cloth
+weight = 0.3
+grip = 14 19
+|............aaaa............|
+|.........awwwawaaaa.........|
+|...wawaaawwwwwawaaAAawaaA...|
+|..wwwwwawwwwwwwawaaAAwwaaA..|
+|.wwwwwwwawwwwwwwaaAAAwaaAAA.|
+|.awwwwwawwwwwwwaaaaAAAwaaAA.|
+|awwwwwaaawawwwaaaaAAAAaaaaAA|
+|aawwwwwawawawawaaAaAAwwaaAAA|
+|AaawawaaAaaaaaaaAAAAAaaaAAAA|
+|.aaaaaaaaAaaaAaAAAAAaaaAAAA.|
+|.aAaawwwwwwwwwwwwwwwwwwAAAA.|
+|..aAawwwwawwwwawwwwawaaAAA..|
+|...AAwwwwawwwwawwwwawaaAA...|
+|.....wwwwawwwwawwwwawaa.....|
+|.....wwwwawwwwawwwwawaa.....|
+|.....wwwwawwwwawwwwawaa.....|
+|.....wwwwawwwwawwwwawaa.....|
+|.....AAAAAAAAAAAAAAAAaa.....|
+|.....wwwwwwwwwwwwwwwwaa.....|
+|.....wwwwwwwwwwwwwwwwaa.....|
+|.....wwwwwwwwwwwwwwwwaa.....|
+|.....AAAAAAAAAAAAAAAAAA.....|
+colour w = #f4f1e4
+colour a = #d8d4d2
+colour A = #b8b2bc
+when touched by folk: stick
+
+
+# ---- Folk --------------------------------------------------------------------------------------
+
+[folk chef]
+name = Chef Aubergine
+about = Knows what goes into the soup, and won't tell.
+like = butternut
+skin = #5b3a80
+limbs = green
+inside = cream
+juice = #d8c89a
+pattern = smooth
+face = 4
+voice = 75%
+
+# This one has a painted picture: in the Workshop, paint over folk and the file appears by itself.
+[folk gingerbread]
+name = Ginger Snap
+about = Light, crisp and very easy to break. Filled with icing.
+like = luffa
+skin = #b06a2c
+limbs = #96541f
+inside = tan
+juice = white
+pattern = smooth
+picture = gingerbread.png
+face = 2
+weight = 60%
+tough = 55%
+voice = 160%
+
+
+# ---- A place for all of it ----------------------------------------------------------------------
+
+# Places can be drawn with letters, just like things. Every letter is 32 pixels wide here.
+[place kitchen]
+name = The Kitchen
+about = Everything in here is hot, sharp or both.
+sky = pond
+walls = none
+light = 66% #fff0dc
+sound = Room
+echo = 30%
+tile t = tiles
+tile p = plaster
+tile S = pea_soup
+room = 32 32 1408 448 tiles #dfe6da 85%
+thing = stove 560 384
+thing = cooker 562 340
+thing = stove 612 384
+thing = table 760 384
+thing = toaster 752 350
+thing = bread 780 350
+thing = cake 250 224
+thing = egg 1180 224
+thing = egg 1196 224
+thing = egg 1212 224
+thing = ketchup 1250 224
+thing = pepper_mill 1290 224
+thing = fork 700 224
+thing = chef_hat 660 224
+thing = chef 340 384
+thing = gingerbread 1220 384
+decor = window 480 260
+decor = window 900 260
+decor = clock 700 150
+decor = hanging lamp 250 60
+decor = hanging lamp 740 60
+decor = hanging lamp 1230 60
+|pppppppppppppppppppppppppppppppppppppppppppppp|
+|p............................................p|
+|p............................................p|
+|p............................................p|
+|p............................................p|
+|p............................................p|
+|p............................................p|
+|p...======........=====............=======...p|
+|p............................................p|
+|p............................................p|
+|p............................................p|
+|p.......@....................................p|
+|tttttttttttttttttttttttttt........tttttttttttt|
+|ttttttttttttttttttttttttttSSSSSSSStttttttttttt|
+|ttttttttttttttttttttttttttSSSSSSSStttttttttttt|
+|tttttttttttttttttttttttttttttttttttttttttttttt|

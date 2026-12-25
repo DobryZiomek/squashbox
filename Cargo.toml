@@ -1,0 +1,50 @@
+[package]
+name = "squashbox"
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+description = "A pixel-art ragdoll physics sandbox starring living gourds."
+keywords = ["game", "physics", "sandbox", "ragdoll", "pixel-art"]
+categories = ["games", "simulation"]
+readme = "README.md"
+
+# The game itself (physics, renderer, synth, rules) is a dependency-free library.
+[lib]
+name = "squashbox_core"
+path = "src/lib.rs"
+
+# The desktop shell: a window, a pixel surface and an audio stream.
+[[bin]]
+name = "squashbox"
+path = "src/main.rs"
+
+# Only what a window needs. Left out are a font for title bars that comes along by default, the only
+# thing in here that others would have drawn, and a way to draw without any window system.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle"] }
+softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
+
+# Linux and the BSDs need no library for sound, see src/sound.rs.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+cpal = "0.18"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Quick rebuilds while developing, still fast enough to play.
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 32
+incremental = true
+strip = false
+
+[profile.dev]
+opt-level = 1
+
+[profile.test]
+opt-level = 2

@@ -1,0 +1,252 @@
+[item cube]
+name = Test Cube
+about = A cube of wood.
+weight = 8
+grip = 8 8
+| cube |
+
+[item steel]
+name = Steel Cube
+made of = metal
+weight = 30
+friction = 0.9
+bounce = 0
+unbreakable = yes
+| cube |
+
+[item rubber_ball]
+name = Super Ball
+like = ball
+bounce = 95%
+tint = green
+
+[item big_duck]
+name = Giant Duck
+like = duck
+size = 300%
+weight = 60
+
+[item goo_gun]
+name = Goo Gun
+like = soaker
+holds = goo
+
+[item duck_cannon]
+name = Duck Cannon
+picture = dot.png
+made of = metal
+gun = throw duck
+speed = 900
+wait = 0.5
+sound = Squeak
+muzzle = 24 8
+grip = 6 14
+
+[item twin_pistol]
+like = pistol
+shots = 2
+spread = 0
+burst = 2
+power = 300
+
+[item chilly]
+name = Chilly Bomb
+| cube |
+bomb = cold
+fuse = 0.5
+reach = 200
+touchy = no
+
+[item wet_bomb]
+| cube |
+bomb = splash goo
+fuse = 0.2
+
+[item milk_bottle]
+| cube |
+made of = glass
+holds = milk
+window = 4 4 8 8
+
+[item pocket_knife]
+name = Pocket Knife
+made of = metal
+weight = 1
+grip = 3 2
+sharp = 1.5
+point = 24 2 right 14
+|...........s..............|
+|nnnnnnnnnnsssssssssssssss.|
+|nnnnnnnnnnssssssssssssssss|
+|nnnnnnnnnnssssssssssssss..|
+
+[item tiny_truck]
+name = Tiny Truck
+made of = metal
+weight = 60
+engine = yes
+wheel = 9 15 small
+wheel = 39 15 small
+|..............ssssssssssssssss..................|
+|..............scccccccccccccccs.................|
+|..............scccccccccccccccs.................|
+|..............scccccccccccccccs.................|
+|..............scccccccccccccccs.................|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+|kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk|
+
+[item mobile]
+name = Mobile
+| cube |
+part = bell 8 16 rope 8 40
+part = cube 8 -8 weld
+part = lab/steel 16 8 hinge 0 8
+
+[item lamp]
+name = Night Lamp
+made of = glass
+light = 140 yellow
+weight = 3
+| cube |
+
+[item ember]
+name = Ember
+made of = stone
+light = 60 lava always
+| cube |
+
+[item jumper]
+name = Jumper
+| cube |
+when used: push up 400
+when hit 100: sound Boing
+
+[item fuse_box]
+name = Fuse Box
+made of = metal
+| cube |
+when switched on: signal 1, wait 0.5, say "Off again", switch off
+when switched off: add offs 1
+
+[item chain_a]
+| cube |
+when used: become chain_b
+[item chain_b]
+| cube |
+when spawned: say "b"
+when used: become chain_a, wait 0.2, say "back"
+
+[item bees]
+name = Hive
+made of = paper
+| cube |
+when broken: spawn pebble 5 random 200, say "Bzz"
+always: if chance 5%, notes 1
+
+[item vent]
+name = Vent
+made of = metal
+unbreakable = yes
+| cube |
+always: pour goo 60 up 100
+
+[item puller]
+name = Puller
+made of = metal
+weight = 200
+| cube |
+always: attract 200 900
+
+[liquid goo]
+name = Test Goo
+about = Purple.
+like = slime
+colour = purple
+glow = 40%
+does = zest
+
+[liquid soup]
+name = Hot Soup
+colour = #c07030
+thick = 30%
+weight = 1.4
+heat = 90
+does = nothing
+hardens after = 2
+into = cube
+
+[folk pear]
+name = Pear
+about = Round at the bottom.
+like = melon
+skin = lime
+limbs = green
+pattern = smooth
+face = 2
+tall = 115%
+tough = 200%
+voice = 140%
+
+[folk giant]
+name = Giant
+like = pear
+wide = 140%
+tall = 150%
+juice = blue
+
+[place room]
+name = Test Room
+about = Drawn with letters.
+sky = shed
+gravity = 50%
+temperature = 5
+weather = snow 30% 10
+light = 80% light blue
+echo = 40%
+sound = Wind
+tile g = grass
+tile o = goo
+tile x = thing crate
+tile T = decor autumn tree
+tile * = lamp 200 yellow
+smooth = yes
+|##############################|
+|#............................#|
+|#.........*..................#|
+|#............................#|
+|#...@........................#|
+|#............................#|
+|#..............bbb...........#|
+|#................b......T....#|
+|#.....x..........b.....####..#|
+|gggggggg~~~~~~~ggggg..######~#|
+|gggggggg~~~~~~~gggggoo#####~~#|
+|ggggggggg~~~~~ggggggggggggggg#|
+|##############################|
+
+[place yard]
+name = Test Yard
+size = 2000 1000
+start = 1000 700
+sky = farmland
+horizon = 800
+gravity = 100%
+walls = brick
+ground = 0 800, 600 780, 1200 820, 2000 800 grass
+block = 300 600 200 20 planks
+shape = 1500 800, 1600 800, 1550 700 rock
+pool = 700 780 200 60 lava
+lamp = 400 560 200 yellow flicker
+room = 900 600 200 200 bricks brown 60%
+thing = cube 950 780
+thing = lever 1000 780 left fixed
+decor = pine 1300 815
+decor = grass 1350 812 front
+picture = tree.png 1400 810
+smoke = 1550 690 5
+waterfall = 1700 500 12 blue 300

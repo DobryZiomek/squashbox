@@ -1,0 +1,607 @@
+# This example flies. It shows how to use pictures from files, how to give a thing other things
+# as parts, how to make it move like a living one, and how to write down a place in numbers
+# instead of drawing it. The guide to all of this is MODDING.md.
+
+name = Sky Harbour
+author = SQUASHBOX
+version = 1
+about = An airship, clouds that carry, and pigeons that deliver. Mind the gap.
+
+
+# ---- Things that fly -------------------------------------------------------------------------
+
+# The picture is a file in this folder. All of it is cloth except for the colours listed below.
+# "weightless" takes its weight away, "brake" makes the air thick for it, "balance" keeps it upright.
+[item airship]
+name = Airship
+about = Room for four in the boat. Use it to start the engine, and mirror it to fly back.
+picture = airship.png
+made of = cloth
+weight = 2400
+friction = 0.9
+light = 120 amber
+colour #1c1b26 = #1c1b26 metal
+colour #43291f = #43291f wood
+colour #454858 = #454858 metal
+colour #474c60 = #474c60 metal
+colour #5a3a1c = #5a3a1c metal
+colour #6d7489 = #6d7489 metal
+colour #8b909d = #8b909d metal
+colour #8c5f24 = #8c5f24 metal
+colour #946340 = #946340 wood
+colour #9aa1b3 = #9aa1b3 metal
+colour #b98556 = #b98556 wood
+colour #bf8b34 = #bf8b34 metal
+colour #d9ab78 = #d9ab78 wood
+colour #fae497 = #fae497 metal
+colour #ffd75e = #ffd75e metal glow 190
+when spawned: weightless
+when used: toggle, sound Clunk
+always: balance, brake 80%
+always: if on, push ahead 130
+every 0.15 seconds: if on, smoke 1 grey
+
+# "pin" holds it where it is, until somebody unpins it.
+[item cloud]
+name = Cloud
+about = Carries whoever dares to step on it. Unpin it to hang it somewhere else.
+picture = cloud.png
+made of = cloth
+weight = 8
+friction = 1
+when spawned: pin
+
+# With "like" and "size" one picture does for two things. This one is not on the shelf.
+[item puff]
+name = Puff of Cloud
+about = A small step for folk. Gone in no time.
+shelf = hidden
+like = cloud
+size = 42%
+when spawned: pin, wait 14, steam 12, vanish
+
+[item cloud_can]
+name = Cloud in a Can
+about = Sprays steps into the air. Each of them lasts a quarter of a minute.
+weight = 0.5
+grip = 6 16
+|.....rrrr....|
+|.....rrrr....|
+|...wwwwwww...|
+|...SSSSSSS...|
+|...SSSSSSS...|
+|...SSSSSSS...|
+|sssssssssssss|
+|bbbblblbbccBB|
+|cbbbbbbbccBBn|
+|bbbblblbbccBB|
+|cbbbblbbccBBn|
+|bbbblblwwccBB|
+|cbbbbbwwwwBBn|
+|bbbwwwwwwwwBB|
+|cbwwwwwwwwwBn|
+|bbwwwwwwwwwBB|
+|cbwwwwwwwwwBn|
+|bbbblblbbccBB|
+|cbbbblbbccBBn|
+|bbbblblbbccBB|
+|cbbbbbbbccBBn|
+|bbbblblbbccBB|
+|ddddddddddddd|
+colour w = #f4f1e4
+colour s = #ccd1da
+colour S = #9aa1b3
+colour d = #474c60
+colour r = #d9413f
+colour l = #a8c8f2
+colour b = #7299da
+colour c = #4a6cb8
+colour B = #33458a
+colour n = #232a57
+when used: sound Squirt 60% 140%, spawn puff 1 ahead 0
+
+# "over folk" is the way to a spot above the head of whoever is nearest.
+[item thundercloud]
+name = Thundercloud
+about = Follows folk around, rains on them, and has a temper.
+like = cloud
+tint = #3a4160 80%
+when spawned: weightless, say "Grumble."
+always: balance, brake 70%
+always: push over folk 90
+always: pour water 24 down 90
+every 4 seconds: if folk near 200, light 300 white 0.12, zap 260, sound Doom 40% 180%
+
+# Two pictures that take turns make wings that flap. Whatever becomes something else stays where
+# it is and flies on as fast as before. A negative push goes the other way.
+[item pigeon]
+name = Pigeon
+about = Knows every way there is. Folk make it nervous.
+made of = pulp
+weight = 0.6
+grip = 13 14
+|........sss................|
+|.....DDDDDDs...............|
+|.....sssssss......SsSSd....|
+|......dddddds....SwwwSSd...|
+|......sssssss....Sswsokd...|
+|......ssssssss...Ssssoodooo|
+|.......sssssss..tSdSdSdDO..|
+|.......ssssssssSttddddd....|
+|....ddSssssssssttttttt.....|
+|dddddSssssssssssttvvt......|
+|dddddSSsssssssSSvvvvt......|
+|.ddddSsSsssssSSSSvvt.......|
+|DDDDDSSSSSSSSSdSddvd.......|
+|......SdSdSSSdSddDd........|
+|........ddddddDdD..........|
+|...........OdDO............|
+|...........O..O............|
+|...........................|
+|...........................|
+|...........................|
+colour w = #ccd4e4
+colour s = #a6afc6
+colour S = #808aa6
+colour d = #5d6580
+colour D = #3d4358
+colour t = #34807d
+colour v = #8a6da6
+colour o = #f59038
+colour O = #dd6a22
+colour k = #1a1423
+when spawned: weightless, balance, brake 12%
+when spawned: if chance 22%, push random 90
+when spawned: if folk near 60, push to folk -120
+when spawned: if chance 2%, say "Coo."
+every 0.13 seconds: become pigeon_down
+when hit 420: chips 16 white, sound Squeak 60% 150%
+
+[item pigeon_down]
+name = Pigeon
+about = The same one, a moment later.
+shelf = hidden
+like = pigeon
+|...........................|
+|...........................|
+|..................SsSSd....|
+|.................SwwwSSd...|
+|.................Sswsokd...|
+|.................Ssssoodooo|
+|...........SSS..tSdSdSdDO..|
+|........sssssSSSttddddd....|
+|....ddSsssssssSttttttt.....|
+|dddddSssddddssstttvvt......|
+|dddddSSsddddddddvvvvt......|
+|.ddddSsddddddddSSvvt.......|
+|DDDDDSSddddddddSddvd.......|
+|......SdddddddSddDd........|
+|.......dddddddDdD..........|
+|.......SSSSSSSO............|
+|......ddddddd.O............|
+|......ddddddd..............|
+|......DDDDDD...............|
+|...........................|
+colour w = #ccd4e4
+colour s = #a6afc6
+colour S = #808aa6
+colour d = #5d6580
+colour D = #3d4358
+colour t = #34807d
+colour v = #8a6da6
+colour o = #f59038
+colour O = #dd6a22
+colour k = #1a1423
+when spawned: weightless, push up 12
+every 0.13 seconds: push down 12, become pigeon
+
+# Parts are other things that come with it: which one, where it is tied on, and where the rope ends.
+[item care_package]
+name = Care Package
+about = Two balloons carry it down, slowly. Use it to open it, or shoot the balloons.
+weight = 33
+part = balloon 5 0 rope -8 -44
+part = balloon 31 0 rope 44 -38
+|ttttwwwwwwwwwwwwwwwwwwwwwwwwwwwwBBBB|
+|ttttttttttttttttttttttttttttttttBBBB|
+|ttstttttttttttttttttttttttttttttBsBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttnnnnnnnnnnccccccccnnnnnnnnnnBBBB|
+|ttttbbbbbbbbbccccccccccbbbbbbbbbBBBB|
+|ttttbbbbbbbbcccccyycccccbbbbbbbbBBBB|
+|ttttbbbbbbbccccccyyccccccbbbbbbbBBBB|
+|ttttbbbbbbccccccyyyyccccccbbbbbbBBBB|
+|ttttbbbbbbccccyyyyyyyyccccbbbbbbBBBB|
+|ttttbbbbbbccyyyyyyyyyyyyccbbbbbbBBBB|
+|ttttnnnnnncccyyyyyyyyyycccnnnnnnBBBB|
+|ttttbbbbbbccccyyyyyyyyccccbbbbbbBBBB|
+|ttttbbbbbbcccccyyyyyycccccbbbbbbBBBB|
+|ttttbbbbbbcccccyyyyyycccccbbbbbbBBBB|
+|ttttbbbbbbccccyyyyyyyyccccbbbbbbBBBB|
+|ttttbbbbbbbcccyyccccyycccbbbbbbbBBBB|
+|ttttbbbbbbbbccccccccccccbbbbbbbbBBBB|
+|ttttnnnnnnnnnccccccccccnnnnnnnnnBBBB|
+|ttttbbbbbbbbbbccccccccbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttttbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBB|
+|ttstBBBBBBBBBBBBBBBBBBBBBBBBBBBBBsBB|
+|ttttBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB|
+|nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn|
+colour w = #d9ab78
+colour t = #b98556
+colour b = #946340
+colour B = #6b4430
+colour n = #43291f
+colour c = #33458a
+colour y = #fae497
+colour s = #9aa1b3 metal
+when used: break
+when hit 330: break
+when broken: spawn bandage 2 up 160, spawn duck 1 up 240, spawn shot_zest 1 up 200, spawn cloud_can 1 up 180
+
+[item beanie]
+name = Propeller Beanie
+about = Drop it on a head and use it. Flies for three seconds. Landing is not included.
+made of = cloth
+weight = 0.4
+grip = 10 12
+|.........yyy.........|
+|.ppppppppyyyrrrrrrrr.|
+|.rrrrrrrryyymmmmmmmm.|
+|.........yyy.........|
+|..........s..........|
+|.......bprsrry.......|
+|.....cbbrrrrryyy.....|
+|....cbcbprrrryyyy....|
+|...bbbbbrrrrRyYyYY...|
+|...bbbbbrrrrrYyYyY...|
+|..ybbbBbRrRrRyYYYYB..|
+|..ybbbbBrRrRrYYYYYB..|
+|..YbBbBbRRRRRYYYnYd..|
+|.YyBbBbBRRRRRYYYYYBB.|
+colour r = #dd5c48
+colour R = #b93a36
+colour p = #f58f70
+colour m = #8a2a2e
+colour y = #e4b955
+colour Y = #bf8b34
+colour n = #8c5f24
+colour b = #7299da
+colour B = #4a6cb8
+colour c = #a8c8f2
+colour d = #33458a
+colour s = #474c60 metal
+when touched by folk: stick
+when used: unless on, switch on, sound Fast, wait 3, switch off, sound Slow
+always: if on, push up 390 them
+every 0.1 seconds: if on, dust 1 white
+
+
+# ---- Things that don't -----------------------------------------------------------------------
+
+[item anchor]
+name = Anchor
+about = Digs in where it lands. Tie something to it. Use it to pull it out again.
+weight = 120
+grip = 16 5
+|...............mm...............|
+|.............mmmmmm.............|
+|............mmmmmmmm............|
+|............mm....mm............|
+|...........mmm....mmm...........|
+|...........mmm....mmm...........|
+|............mm....mm............|
+|............mmmmmmmm............|
+|.............mmmmmm.............|
+|..............lMMd..............|
+|..............lMMd..............|
+|..............lMMd..............|
+|.....wwwwwwwwwwwwwwwwwwwwww.....|
+|.....bbbbbbbbbbbbbbbbbbbbbb.....|
+|.....bbbbbbbbbbbbbbbbbbbbbb.....|
+|.....BBBBBBBBBBBBBBBBBBBBBB.....|
+|..............lMMd..............|
+|..............lMMd..............|
+|..............lMMd..............|
+|..............lMMd..............|
+|m.............lMMd.............d|
+|mm............lMMd............dd|
+|.mmm..........lMMd..........ddd.|
+|.mmmmm........lMMd........ddddd.|
+|.mmmmmm.......lMMd.......dddddd.|
+|..mmmmm.......lMMd......dddddd..|
+|..mmmmMMM.....lMMd.....MMddddd..|
+|..mmmMMMMM....lMMd....MMMMdddd..|
+|...mMMMMMMMM..lMMd..MMMMMMMdd...|
+|....MMMMMMMMM.lMMd.MMMMMMMM.d...|
+|.....kMMMMMMMMMMMMMMMMMMMMMk....|
+|......kkMMMMMMMMMMMMMMMMMkk.....|
+|.......MkMMMMMMMMMMMMMMMk.......|
+|.........kMMMMMMMMMMMMMk........|
+|..........kkMMMMMMMMMkk.........|
+|...........MkMMMMMMMk...........|
+|.............kkMMMkk............|
+|..............MkMk..............|
+colour l = #8b909d
+colour m = #646979
+colour M = #454858
+colour d = #2e2f3d
+colour k = #1c1b26
+colour w = #d9ab78 wood
+colour b = #946340 wood
+colour B = #6b4430 wood
+when touched by ground: pin, dust 10, sound Clunk
+when used: pin off, push up 230
+
+[item pigeon_post]
+name = Pigeon Post
+about = By air, in every sense of the word. Not popular with pigeons.
+weight = 6
+gun = throw pigeon
+wait = 0.55
+speed = 950
+kick = 190
+push = 260
+sound = Puff
+cases = no
+grip = 14 18 aimed
+muzzle = 52 8
+|....................ttt.uu...ttt....................|
+|....................tttTuuTTTttt.............yynnnN.|
+|................lnn..TTTTTTTTTT..lnn.........yynnnN.|
+|.........YyYyYyYlnnYyTTTTTTTTTTYylnnyYyYyYyYyyynnnN.|
+|wwwwwwwwwbYyYyYylnnyYyYyYyYyYyYyYlnnYyYyYyYyYyynnnN.|
+|bbbbbbbbbbyyyyyylnnyyyyyyyyyyyyyylnnyyyyyyyyyyynnnN.|
+|bbbbbbbbbbyyyyyylnnyyyyyyyyyyyyyylnnyyyyyyyyyyynnnN.|
+|.bbbbbbbbblylylylnnylylylylylylyllnnlylylylylyynnnN.|
+|.bbbbbbbbbyyyyyylnnyyyyyyyyyyyyyylnnyyyyyyyyyyynnnN.|
+|.bbbbbbbbbyyyyyylnnyyyyyyyyyyyyyylnnyyyyyyyyyyynnnN.|
+|.bbbbbbbbbYyyyYylnnyyyYyyyYyyyYyylnnyyYyyyYyyyynnnN.|
+|.bbbbbbbbbyYyYyYlnnYyYyYyYyYyYyYylnnyYyYyYyYyyynnnN.|
+|.bbbbbbbbbYYnYYYlnnYnYYYnYYYnYYYnlnnnYYYnYYYnyynnnN.|
+|.bbbbbbbbnYnnnYnlnnnnnYnknYnnnYnnlnnnnYnnnYnnyynnnN.|
+|..bbbbb..nNnBBBBBBBBNnNnknNnNnNnNlnnNnNnNnNnNyynnnN.|
+|..bbb.......BBBBBBB.kkkkk........lnn.........yynnnN.|
+|..b.........BBBBBBB..........................yynnnN.|
+|............BBBBBBB.................................|
+|...........BBBBBBB..................................|
+|...........BBBBBBB..................................|
+|...........BBBBBBB..................................|
+|...........BBBBBB...................................|
+|...........BBBBBB...................................|
+colour l = #fae497 metal
+colour y = #e4b955 metal
+colour Y = #bf8b34 metal
+colour n = #8c5f24 metal
+colour N = #5a3a1c metal
+colour t = #e0c06e straw
+colour T = #c19a4e straw
+colour u = #977239 straw
+colour w = #d9ab78 wood
+colour b = #946340 wood
+colour B = #6b4430 wood
+colour k = #454858 metal
+
+# "holds" fills it with a liquid, and "window" is where one sees it.
+[item bottle]
+name = Bottled Lightning
+about = Do not shake. Do not drop. Do throw.
+weight = 0.7
+grip = 7 4
+holds = thunderwater
+window = 3 9 9 11
+light = 60 blue always
+|.....wwwww.....|
+|.....WWWWW.....|
+|.....WWWWW.....|
+|.....hiiii.....|
+|.....hiiii.....|
+|.....hiiii.....|
+|.....hiiii.....|
+|..ggghiiiiggg..|
+|.ggggggggggggg.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.hgbbbbbbbbbgG.|
+|.ggggggggggggg.|
+|.ggggggggggggg.|
+|..GGGGGGGGGGG..|
+colour w = #d9ab78 wood
+colour W = #b98556 wood
+colour h = #e6fbf4 glass
+colour i = #b5e0dc glass
+colour g = #86bfc2 glass
+colour G = #5d96a0 glass
+colour b = #5a86f0 glass
+when hit 240: break
+when broken: sound BigBoom 60% 160%, light 320 white 0.15, zap 280, wait 0.12, zap 240, light 240 white 0.1, wait 0.18, zap 200
+
+[liquid thunderwater]
+name = Thunderwater
+about = What thunderclouds are full of. Tingles, and wakes up everybody.
+colour = #6f9cff
+glow = 70%
+see-through = 40%
+does = zest
+
+
+# ---- Folk ---------------------------------------------------------------------------------------
+
+[folk captain]
+name = Captain Pear
+about = Has never once looked down.
+like = butternut
+skin = #96b43a
+limbs = navy
+inside = cream
+juice = #e8e08a
+pattern = bumps
+face = 4
+voice = 70%
+
+[folk cloudling]
+name = Cloudling
+about = Weighs next to nothing. A light wind is enough.
+like = luffa
+skin = #f4f8ff
+limbs = #a9c2ea
+inside = #e4eef8
+juice = #a8c8f2
+pattern = smooth
+face = 2
+weight = 18%
+tough = 70%
+tall = 88%
+voice = 170%
+
+
+# ---- A place that is drawn --------------------------------------------------------------------------
+
+# "smooth" turns the corners of the drawing into slopes.
+[place harbour]
+name = Sky Harbour
+about = Every quay ends in thin air here.
+sky = sea
+horizon = 900
+light = 100% #fff4e4
+sound = Wind
+walls = none
+smooth = yes
+tile g = soil
+tile r = rock
+tile w = planks
+tile ~ = water
+thing = airship 912 464
+thing = captain 560 448
+thing = cloudling 700 448
+thing = pumpkin 1480 448
+thing = anchor 800 448
+thing = pigeon_post 640 448
+thing = cloud 960 700
+thing = cloud 1150 620
+thing = cloud 1320 250
+thing = cloud 860 160
+thing = pigeon 420 200
+thing = pigeon 760 90
+thing = pigeon 1240 130
+thing = pigeon 1700 300
+thing = care_package 1620 190
+thing = beanie 1560 448
+thing = bottle 1520 448
+picture = sign.png 480 448
+decor = tree 180 448
+decor = tree 300 448
+decor = bush 390 448
+decor = bench 610 448
+decor = street lamp 740 448
+decor = street lamp 1330 448
+decor = lighthouse 1780 448
+decor = fence 1880 448
+decor = pine 1500 192
+decor = pine 1580 192
+decor = grass 1540 192
+decor = buoy 700 943
+decor = buoy 1500 944
+lamp = 1780 250 260 yellow pulse
+waterfall = 62 470 14 460
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|.............................................ggggggg............|
+|.............................................grrrrrg............|
+|..............................................rrrr..............|
+|...............................................rr...............|
+|................................................................|
+|................................................................|
+|......................@.........................................|
+|................................................................|
+|..gggggggggggggggggwwwwwww.............wwwwwwggggggggggggggggg..|
+|..ggggggggggggggggg...w...................w..ggggggggggggggggg..|
+|..grrrrggrrrrrrrrgg..........................gggrrrrrrgggrrrgg..|
+|...rrrrrrrrrrrrrrr............................rrrrrrrrrrrrrrr...|
+|....rrrrrrrrrrrrr..............................rrrrrrrrrrrr.....|
+|.....rrrrrrrrrr.................................rrrrrrrrr.......|
+|........rrrrr.....................................rrrrr.........|
+|.........rrr.......................................rrr..........|
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|................................................................|
+|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
+|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|
+
+
+# ---- And one that is written down ----------------------------------------------------------------------
+
+# Large places are easier in numbers. Everything is in pixels, counted from the upper left corner.
+[place thin_air]
+name = Thin Air
+about = So high up that things forget half of their weight. The hut is always open.
+size = 3072 2048
+start = 1480 1500
+sky = summits
+gravity = 45%
+light = 96% #eaf2ff
+sound = Wind
+echo = 25%
+temperature = -2
+weather = snow 25% 45
+walls = rock
+ground = 0 1900, 300 1820, 600 1708, 640 1672, 664 1648, 674 1608, 694 1590, 706 1562, 730 1554, 764 1550, 780 1580, 806 1600, 816 1630, 850 1646, 900 1640, 1180 1600, 1760 1600, 1930 1668, 1964 1650, 1982 1612, 2006 1590, 2018 1548, 2040 1520, 2056 1490, 2084 1482, 2130 1480, 2146 1512, 2170 1536, 2180 1580, 2204 1614, 2216 1656, 2248 1700, 2300 1740, 2640 1860, 3072 1930 snow
+# The hut: a painted back wall, a floor, a roof and one wall. It is open on the other side.
+room = 1300 1460 300 140 boards brown 75%
+block = 1288 1590 324 12 planks
+block = 1270 1446 360 14 planks
+block = 1286 1460 14 130 planks
+shape = 1260 1446, 1450 1384, 1640 1446 planks
+lamp = 1450 1490 170 yellow flicker
+smoke = 1360 1386 5
+thing = table 1400 1590
+thing = chair 1350 1590
+thing = captain 1500 1590
+thing = cloud 1050 1420
+thing = cloud 860 1300
+thing = cloud 1060 1160
+thing = cloud 1290 1050
+thing = cloud 1540 1130
+thing = cloud 1800 1240
+thing = cloud 2060 1130
+thing = cloud 2330 1260
+thing = thundercloud 2560 1400
+thing = pigeon 1200 1300
+thing = pigeon 1700 1400
+thing = airship 2100 980
+thing = cloudling 1300 1006
+thing = cloudling 2060 1086
+decor = window 1520 1550
+decor = shelf 1420 1530
+decor = snowy pine 420 1770
+decor = snowy pine 520 1735
+decor = snowy pine 1080 1615
+decor = snowy pine 2400 1770
+decor = snowy pine 2500 1810
+decor = snowman 1840 1625
+decor = fence 1150 1605
+decor = skis 1650 1590
+decor = flag 2110 1484
+decor = brazier 1700 1600

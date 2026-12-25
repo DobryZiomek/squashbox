@@ -1,0 +1,771 @@
+# This example is about things that think: they count, roll dice, talk and send signals. If you
+# are new to all this, have a look at "Kitchen Chaos" first. The guide is MODDING.md.
+
+name = Mad Lab
+author = SQUASHBOX
+version = 1
+about = Things that should not have been switched on. Ask the brain, mind the button, and be nice to the robot.
+
+
+# ---- Things that count ---------------------------------------------------------------------
+
+# "number" is something to remember, with a name of your choice. {left} in a speech bubble shows
+# it. Rules for the same moment are tried from top to bottom, which is why the bang comes first.
+[item polite_bomb]
+name = Polite Bomb
+about = Counts down out loud, and is terribly sorry about all of this. Water changes its mind.
+weight = 12
+grip = 13 7
+number left = 3
+|..................FFw.......|
+|.................FFFF.......|
+|..................FFF.......|
+|.................ff.........|
+|.................ff.........|
+|................ff..........|
+|..........SSSSSSSS..........|
+|..........ssssssss..........|
+|..........ssssssss..........|
+|........mMssssssssMM........|
+|......MmmmMmMmMMMMMMdM......|
+|.....mmmmmmmmmmMmMMMMdM.....|
+|....MmmmmmmmmmMmMMMMdMdd....|
+|...mmmmmamammmmmmMmMMdMdd...|
+|...mmmmmmamammmmMmMMMMddd...|
+|..mmmmamaaamammmmyyyMMMdMd..|
+|..MmMmmamamammmmyMMMyMdddd..|
+|.MmmmmamwwwmammymwwwMyMdddd.|
+|.MMmmmmmwkkmmmmyMwkkMyddddD.|
+|.MmMmmmmwkkmammymwkkMyMdddd.|
+|.MMmMmmmwwwmmmMyMwwwdyddddD.|
+|.MmMmMmmmmmmmmmMyMMMydydddd.|
+|.MMMMmMmMmMmMmMMMyyydMydddD.|
+|.MMMmMmMmmmMmMmMMMMdMddyddd.|
+|.MMMMMMMMMaaaaaaaMdMddddDdD.|
+|..MMMMMMMMmMMMMMMdMddddddD..|
+|..dMdMMMrMMMMMdMdMdrddDdDd..|
+|...dMMMMrrrMMMMdMrrrdddDd...|
+|...ddddMrrrrrRRrrrrrDdDdD...|
+|....ddMdrrrrrRRrrrrrdDdD....|
+|.....dddrrrwwwwwwrrrDdD.....|
+|......ddrddwwwwwwddrdD......|
+|........DdddwwwwDdDD........|
+|..........dddwwDdD..........|
+|............................|
+|............................|
+colour F = #ffd75e straw glow 200
+colour f = #cf9a58 cloth
+colour w = #f4f1e4
+colour k = #1a1423
+colour y = #e4b955
+colour r = #d9413f cloth
+colour R = #8a2a2e cloth
+colour a = #8b909d
+colour m = #646979
+colour M = #454858
+colour d = #2e2f3d
+colour D = #1c1b26
+colour s = #6d7489
+colour S = #ccd1da
+when used: unless on, say "Good evening! I'm a bomb.", wait 1.6, unless wet, set left 3, switch on
+every 1.1 seconds: if on, if left = 0, say "Do excuse me.", wait 0.5, explode 190
+every 1.1 seconds: if on, if left > 0, say "{left}", sound Tap, add left -1
+when wet: switch off, set left 3, say "Oh. Never mind, then."
+
+# Signals come and go over wires. This one swallows two of them and lets the third one through.
+[item counter]
+name = Third Time Lucky
+about = Lets every third signal through. Put a wire on both sides of it.
+weight = 1.5
+number count = 0
+|...yyy..............yyy...|
+|...yyy..............yyy...|
+|wwwwwwwwwwwwwwwwwwwwwwwwww|
+|ssssssssssssssssssssssssss|
+|ssssssssssssssssssssssssss|
+|sssskkkkkkkkkkkkkkkkkkssss|
+|sssskkkkkkkkkkkkkkkkkkssss|
+|sssskkrrrkkkrrrkkkrrrkssss|
+|sssskkrkrkkkrkrkkkrkrkssss|
+|sssskkrkrkkkrkrkkkrkrkssss|
+|sssskkrkrkkkrkrkkkrkrkssss|
+|sssskkrkrkkkrkrkkkrkrkssss|
+|sssskkrkrkkkrkrkkkrkrkssss|
+|sssskkrrrkkkrrrkkkrrrkssss|
+|SsSskkkkkkkkkkkkkkkkkkSsSs|
+|sssskkkkkkkkkkkkkkkkkkssss|
+|SsSsSsSsSsSsSsSsSsSsSsSsSs|
+|sSsSsSsSsSsSsSsSsSsSsSsSsS|
+|SsSSSsSSSsSSSsSSSsSSSsSSSs|
+|dddddddddddddddddddddddddd|
+colour w = #ccd1da
+colour s = #6d7489
+colour S = #474c60
+colour d = #2b2d3d
+colour k = #1c1b26
+colour y = #bf8b34
+colour r = #d9413f glow 170
+when signal: add count 1, sound Relay, say "{count}"
+when signal: if count > 2, set count 0, signal 0.3, sound Bell 60%, light 60 red 0.4
+
+# "roll" picks a number, and every rule below waits for one of them.
+[item brain_jar]
+name = Brain in a Jar
+about = Think of a question, then use it. It is right half of the time.
+weight = 3
+light = 50 green always
+grip = 13 2
+number thought = 0
+|....sssissshhhhisssiss....|
+|....ssssssssssssssssss....|
+|....SsSsSsSsSsSsSsSsSs....|
+|....sSsSsSsSsSsSsSsSsS....|
+|....hhhhhhhhhhhhhhhhhh....|
+|...iiiiiiiiiiiiiiiiiiii...|
+|...iiiiiiiiiiiiiiiiiiii...|
+|...iiiiiiiiiiiiiiiiiiii...|
+|...hhhhhhhhhhhhhhhhhhhh...|
+|...gghgggggggggggggggGG...|
+|...gghgggggggggggggggGG...|
+|...gghgghggggggggggggGG...|
+|...gghgggggpqqqggghggGG...|
+|...gghggpppppqpqqPgggGG...|
+|...gghgpppppPpqPqqPggGG...|
+|...gghgppDpppPpqPPPggGG...|
+|...gghqpqpDDpPqqPPPPgGG...|
+|...gghqqpqpppqpqDPPDgGG...|
+|...gghgqqPPqqqDDPPDggGG...|
+|...gghgPqqqPPPqPPPPggGG...|
+|...gghggPPPPPPPPDDgggGG...|
+|...gghgggggPPDPggggggGG...|
+|...gghgggggggggggggggGG...|
+|...gggggghggggggghgggGG...|
+|...ggggggggggggggggggGG...|
+|...GGGGGGGGGGGGGGGGGGGG...|
+|...GGGGGGGGGGGGGGGGGGGG...|
+|.ssssssssssssssssssssssss.|
+|.mmmmmmmmmmmmmmmmmmmmmmmm.|
+|.mmmrrrmmyyymmmkkkkkkkmmm.|
+|.mMmrrrmMyyyMmMklllllkMmM.|
+|.MmMmMmMmMmMmMmkkkkkkkmMm.|
+|.MMMMMMMMMMMMMMMMMMMMMMMM.|
+|.MMMMMMMMMMMMMMMMMMMMMMMM.|
+colour g = #8fdcae glass
+colour G = #63b48c glass
+colour h = #d8fae0 glass
+colour i = #b5e0dc glass
+colour p = #fb8585 glass
+colour q = #ee5566 glass
+colour P = #cf3350 glass
+colour D = #9c2140 glass
+colour s = #9aa1b3 metal
+colour S = #6d7489 metal
+colour m = #646979 metal
+colour M = #454858 metal
+colour k = #1c1b26 metal
+colour r = #d9413f metal glow 150
+colour y = #ffd75e metal glow 150
+colour l = #acd06a metal glow 150
+when used: roll thought 1 7, sound Gurgle 40% 150%, bubbles 5 green
+when used: if thought = 1, say "Yes."
+when used: if thought = 2, say "No."
+when used: if thought = 3, say "Ask again, but louder."
+when used: if thought = 4, say "The answer is soup."
+when used: if thought = 5, say "I knew you would ask that."
+when used: if thought = 6, say "Only on a Thursday."
+when used: if thought = 7, say "Drop me and I'll tell you."
+when broken: splash brine 24, sound GlassBreak, spawn brain 1 up 160
+
+[item brain]
+name = Loose Brain
+about = Free at last, and in a hurry.
+weight = 1.4
+friction = 0.8
+grip = 7 5
+|.....qqqq.....|
+|..pppplqpqqP..|
+|.pppllPpqPPPP.|
+|.ppDlllPpqPPP.|
+|qpppDDpPqqPPPP|
+|qqpppppqqqDPPD|
+|.qqPPqqqDDPPD.|
+|.PqqqPPPqPPDP.|
+|..PPPPPPDPDD..|
+|.....DPDP.....|
+colour l = #ffbdb0
+colour p = #fb8585
+colour q = #ee5566
+colour P = #cf3350
+colour D = #9c2140
+when spawned: wait 0.6, say "Free at last!"
+every 1.5 seconds: if touching ground, unless held, push up 190, push random 90, sound Squish 30% 160%
+
+[item button]
+name = The Button
+about = Do not press it. It says so on the back.
+weight = 5
+number fate = 0
+|..............................|
+|............RRRRRR............|
+|.........RRRRRRRRRRRR.........|
+|........RrrrrrrrrrrRRR........|
+|.......RrrppppprrrrrRRR.......|
+|......RrrpprrrrrrrrrrRRR......|
+|......RrrrrrrrrrrrrrrRRR......|
+|.....RrrrrrrrrrrrrrrrrRRR.....|
+|.....RRrrrrrrrrrrrrrrRRRR.....|
+|...dddddddddddddddddddddddd...|
+|...dddddddddddddddddddddddd...|
+|llllllllllllllllllllllllllllll|
+|kkkkyyyykkkkyyyykkkkyyyykkkkyy|
+|kkkyyyykkkkyyyykkkkyyyykkkkyyy|
+|kkyyyykkkkyyyykkkkyyyykkkkyyyy|
+|kyyyykkkkyyyykkkkyyyykkkkyyyyk|
+|yyyykkkkyyyykkkkyyyykkkkyyyykk|
+|yyykkkkyyyykkkkyyyykkkkyyyykkk|
+|yykkkkyyyykkkkyyyykkkkyyyykkkk|
+|KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK|
+colour r = #dd5c48 plastic
+colour R = #b93a36 plastic
+colour p = #f58f70 plastic
+colour d = #474c60
+colour y = #ffd84a
+colour l = #fff07a
+colour k = #1a1423
+colour K = #2e2f3d
+when used: sound Button, light 70 red 0.4, roll fate 1 6
+when used: if fate = 1, wait 0.7, say "Ducks.", spawn duck 7 up 380
+when used: if fate = 2, wait 0.7, say "Up you go!", push up 520 near 260
+when used: if fate = 3, wait 1.2, say "Nothing happened. How dull."
+when used: if fate = 4, wait 0.7, say "Fizz for everybody!", give fizz folk 300, sound Fast
+when used: if fate = 5, wait 0.7, say "You were told.", wait 0.8, blast 150
+when used: if fate = 6, wait 0.7, say "Congratulations!", blast 90 sparkle, notes 16, heal 100 folk 300
+
+
+# ---- Machines --------------------------------------------------------------------------------
+
+[item pylon]
+name = Storm Pylon
+about = Switch it on and step back. Further. A little further still.
+weight = 60
+|..............................|
+|..............................|
+|..........SsSsSSSSdS..........|
+|.........ssssssSsSSSS.........|
+|.......sSsssssssSSSSddd.......|
+|......sssscswssssSsSSdSd......|
+|......SsscswswssSsSSSSdd......|
+|.....SsswswcwswssssSSSSdd.....|
+|.....SSsssswssssSsSSdSddk.....|
+|.....SsssswswssscSsSSdSdd.....|
+|.....SSsssssssscScSSdSddd.....|
+|.....SsSsssssscSsSSSSdddd.....|
+|.....SSSSsSsSsSSSSSSddddk.....|
+|.....SSSSSsSsSsSSSSdScddd.....|
+|.....SdSSSSSSSSSSSddcdkdk.....|
+|......SdSSSSSSSSSdSddddk......|
+|......dSdSdSdSdSddddkdkk......|
+|.......dddSdSdSddddddkd.......|
+|.........dddddddddkdk.........|
+|..........dddddddkdk..........|
+|...........dddddddd...........|
+|...........dddddddd...........|
+|..........ywyyyyyyyyy.........|
+|..........yyyyyyyyyyy.........|
+|..........NNNNNNNNNNN.........|
+|.............kmkk.............|
+|..........YwYYYYYYYYY.........|
+|..........YYYYYYYYYYY.........|
+|..........NNNNNNNNNNN.........|
+|...........ddkmkkdd...........|
+|.........ywyyyyyyyyyy.........|
+|.........yyyyyyyyyyyy.........|
+|.........NNNNNNNNNNNN.........|
+|...........ddkmkkdd...........|
+|.........YwYYYYYYYYYY.........|
+|.........YYYYYYYYYYYY.........|
+|.........NNNNNNNNNNNN.........|
+|..........ddkkmkkkdd..........|
+|.........ywyyyyyyyyyyy........|
+|.........yyyyyyyyyyyyy........|
+|.........NNNNNNNNNNNNN........|
+|.........dddkkmkkkddd.........|
+|.........YwYYYYYYYYYYY........|
+|.........YYYYYYYYYYYYY........|
+|.........NNNNNNNNNNNNN........|
+|.........ddkkkmkkkkdd.........|
+|........ywyyyyyyyyyyyy........|
+|........yyyyyyyyyyyyyy........|
+|........NNNNNNNNNNNNNN........|
+|........dddkkkmkkkkddd........|
+|........YwYYYYYYYYYYYY........|
+|.......dYYYYYYYYYYYYYYd.......|
+|.......dNNNNNNNNNNNNNNd.......|
+|.......dddkkkkmkkkkkddd.......|
+|..wwwwwwwwwwwkmkkwwwwwwwwwww..|
+|..ssssssssssskmkksssssssssss..|
+|..SsSsSsSsSsSsSsSsSsSsSsSsSs..|
+|..sSSrrSSggSSSsSSSsSSSsSSSsS..|
+|..SSSrrSSggSSSSSSSSSSSSSSSSS..|
+|..SSSSSSSSSSSSSSSSSSSSSSSSSS..|
+|..dSdddSdddSdddSdddSdddSdddS..|
+|..SdddSdddSdddSdddSdddSdddSd..|
+colour c = #6fe0e8 glow 200
+colour r = #d9413f glow 140
+colour g = #acd06a glow 120
+colour w = #ccd1da
+colour s = #9aa1b3
+colour S = #6d7489
+colour d = #474c60
+colour k = #2e2f3d
+colour m = #646979
+colour y = #e4b955
+colour Y = #bf8b34
+colour N = #5a3a1c
+when used: toggle, sound Click
+when switched on: sound Charge
+every 0.3 seconds: if on, sparks 2 cyan
+every 0.9 seconds: if on, if folk near 220, zap 220, light 180 cyan 0.12
+every 1.7 seconds: if on, unless folk near 220, zap 90, light 90 cyan 0.1
+
+# Wheels are things of their own. "to folk" is the way to whoever is nearest.
+[item robot]
+name = Helper Robot
+about = Wants to help. Follows whoever is nearest, and never learned to swim.
+weight = 14
+light = 70 cyan
+wheel = 9 34 small
+wheel = 25 34 small
+number line = 0
+|...............rrrr...............|
+|...............rrrr...............|
+|................SS................|
+|................SS................|
+|................SS................|
+|........wwwwwwwwwwwwwwwwww........|
+|........swswswswswswswswsw........|
+|........wskkkkkkkkkkkkkkws........|
+|......ddsskkkkkkkkkkkkkkssdd......|
+|......ddsskkccckkkkccckkssdd......|
+|......ddsskkccckkkkccckkssdd......|
+|......ddsskkccckkkkccckkssdd......|
+|......ddSskkkkkkkkkkkkkkSsdd......|
+|........sSkkkkcccccckkkksS........|
+|........SskkkkkkkkkkkkkkSs........|
+|........sSsSsSsSsSsSsSsSsS........|
+|........SSSSSSSSSSSSSSSSSS........|
+|..............dddddd..............|
+|..............dddddd..............|
+|.....swswswswswswswswswswswsw.....|
+|.SSSSssssssssssssssssssssssssSSSS.|
+|.SSSSssssssssssssssssssssssssSSSS.|
+|.SSSSooooooooooooooooooooooooSSSS.|
+|.sss.oooooooooooooooooooooooo.sss.|
+|.sss.OOOOOOOOOOOOOOOOOOOOOOOO.sss.|
+|.sss.SsSsSsSsSsSsSsSsSsSsSsSs.sss.|
+|.sss.SSSdddddddSSSSdddddddSSS.sss.|
+|.sss.SSSdlldggdSSSSSSSSSSSSSS.sss.|
+|.sss.SSSdddddddSdSSdddddddSSd.sss.|
+|ddddddSSdddddddSSdSSSdSSSdSSSddddd|
+|dddddSdSdSdSdSdSdSdSdSdSdSdSdddddd|
+|.....kkkkkkkkkkkkkkkkkkkkkkkk.....|
+|..................................|
+|..................................|
+colour c = #6fe0e8 glow 200
+colour r = #d9413f glow 160
+colour l = #ffd75e glow 150
+colour g = #acd06a glow 140
+colour w = #f4f1e4
+colour s = #9aa1b3
+colour S = #6d7489
+colour d = #474c60
+colour k = #1c1b26
+colour o = #f59038
+colour O = #b0451a
+when used: toggle
+when switched on: sound Connect, say "Hello! I am here to help."
+when switched off: say "Good night."
+always: if on, unless fast 80, push to folk 320
+every 5 seconds: if on, if folk near 120, roll line 1 5
+every 5 seconds: if on, if line = 1, set line 0, say "Do you need a hand? I have two."
+every 5 seconds: if on, if line = 2, set line 0, say "I have watered the cables."
+every 5 seconds: if on, if line = 3, set line 0, say "You look ripe today."
+every 5 seconds: if on, if line = 4, set line 0, heal 40 folk 120, say "All better!"
+every 5 seconds: if on, if line = 5, set line 0, shock 0.6 folk 60, say "Oops."
+when wet: if on, say "Bzzzt! Water!", sparks 20, shock 1 near 70, wait 0.8, explode 60
+
+# The picture of this one is a file. You can paint it with any program that knows PNG.
+[item vat]
+name = Clone Vat
+about = One more of everybody is exactly what the world needs.
+picture = vat.png
+made of = glass
+weight = 160
+light = 120 green always
+when used: unless on, switch on, say "Please wait ...", sound Gurgle, bubbles 14 green, wait 2, sound Open, steam 24, spawn clone 1 ahead 90, switch off
+when broken: splash brine 60, sound GlassBreak, spawn clone 1
+
+# "pin" holds things where they are, "pin off" lets them go. "near 200" is everything in reach.
+[item stasis]
+name = Stasis Crystal
+about = Use it, and the world around it holds its breath for three seconds.
+weight = 1.2
+light = 40 cyan always
+grip = 8 20
+|.....wwwwww.....|
+|.....SSSSSS.....|
+|.....SSSSSS.....|
+|......dddd......|
+|......dddd......|
+|......CCcc......|
+|..sssCCCcccddd..|
+|..sssCCCcccddd..|
+|.SSCCCCCcccccdd.|
+|.SSWWWWWWWWWWdd.|
+|.SS.CCCCcccc.dd.|
+|.SS.CCCCcccc.dd.|
+|.SS..CCCccc..dd.|
+|.SS..CCCccc..dd.|
+|.SS..CCCcc...dd.|
+|.SSSS.CCcc.dddd.|
+|...SS.CCcc.dd...|
+|...SS..Cc..dd...|
+|.....SSSSSS.....|
+|.....SSSSSS.....|
+|.....SSSSSS.....|
+|.....kkkkkk.....|
+colour c = #6fe0e8 ice glow 150
+colour C = #c8f8ff ice glow 170
+colour W = #f4f1e4 ice glow 190
+colour w = #ccd1da metal
+colour s = #9aa1b3 metal
+colour S = #6d7489 metal
+colour d = #474c60 metal
+colour k = #2b2d3d metal
+when used: unless on, switch on, sound Freeze, light 260 cyan 0.6, pin near 200, wait 3, pin off near 200, sound Relay, switch off
+
+# "always" and "attract": things fall towards it for as long as it is switched on.
+[item hole]
+name = Pocket Black Hole
+about = Use it and leave. Everything else will be coming.
+weight = 20
+unbreakable = yes
+|ddddddwwwwwwwwwwwwwwwwwwwwdddddd|
+|dssssdSSSSSSSSSSSSSSSSSSSSdssssd|
+|dswssdSSSSSSSSSSSSSSSSSSSSdswssd|
+|dssssd..d...tttttTtT...d..dssssd|
+|dssssd..d.ttttttttttTT.d..dssssd|
+|dddddd..dtutuuuuututtTtd..dddddd|
+|sSS....tdutuuuuuuuuuttTdT....SSd|
+|sSS...utuuuuvuvuvuvuuttttT...SSd|
+|sSSdddduuuuvuvuvuvuvuuttTddddSSd|
+|sSS..tuuuuvuvVVVVVVvvuuttTT..SSd|
+|sSS.tuuuuvuvVVVVVVVVvvuuttTT.SSd|
+|sSS.uuuuvuvVVkkkkkkVVvvuuttT.SSd|
+|sSSttuuuuuVVkkkkkkkkVVuuttTTTSSd|
+|sSStuuuuuVVkkkkkkkkkkVVuuttTTSSd|
+|sSSuuuuuuVVkkkkkkkkkkVVuttTTTSSd|
+|sSStuuuuuVVkkkkkkkkkkVVuuttTTSSd|
+|sSSutuuutVVkkkkkkkkkkVVuttTTTSSd|
+|sSStuuuuuVVkkkkkkkkkkVVuuttTTSSd|
+|sSSutututVVkkkkkkkkkkVVuttTTTSSd|
+|sSStuuututVVkkkkkkkkVVuttTtTTSSd|
+|sSS.tututttVVkkkkkkVVuttTTTT.SSd|
+|sSS.ututututVVVVVVVVuttttTTT.SSd|
+|sSS..ututttttVVVVVVtttTtTTT..SSd|
+|sSSddddtutttttttuttttttTtddddSSd|
+|sSS...tuttttTtttTtTtTTTTTT...SSd|
+|sSS....tdttttttttTtTtTtdT....SSd|
+|dddddd..dtttttTtTtTtTtTd..dddddd|
+|dssssd..d.tttttttttTtT.d..dssssd|
+|dswssd..d...ttttTtTt...d..dswssd|
+|dssssdSSSSSSSSSSSSSSSSSSSSdssssd|
+|dssssdSSSSSSSSSSSSSSSSSSSSdssssd|
+|dddddddddddddddddddddddddddddddd|
+colour w = #ccd1da
+colour s = #9aa1b3
+colour S = #6d7489
+colour d = #474c60
+colour k = #0d0814
+colour V = #b79acb glow 220
+colour v = #8a6da6 glow 90
+colour u = #634a7e glow 90
+colour t = #43305a glow 90
+colour T = #2a1f38 glow 90
+when used: unless on, switch on, pin, sound Charge, wait 5, explode 260 implode
+always: if on, attract 340 1700, light 150 purple
+every 0.2 seconds: if on, shake 1.5
+
+# "them" is whoever set off the rule.
+[item plate]
+name = Farewell Plate
+about = Says goodbye to everybody who steps on it.
+weight = 30
+|......CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC......|
+|...cccccccccccccccccccccccccccccccccccccccccccccccccccc...|
+|wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww|
+|ssssssssssssssssssssssssssssssssssssssssssssssssssssssssss|
+|SsSsSsSsSsSsScSsSsSsSsSsSsSscsSsSsSsSsSsSsScSsSsSsSsSsSsSs|
+|SSsSSSsSSSsScccSSSsSSSsSSSscccsSSSsSSSsSSScccSsSSSsSSSsSSS|
+|SSSSSSSSSSScSSScSSSSSSSSSScSSScSSSSSSSSSScSSScSSSSSSSSSSSS|
+|SSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSSSdSS|
+|dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd|
+|...kkkkkkkk....................................kkkkkkkk...|
+colour c = #6fe0e8 glow 200
+colour C = #c8f8ff glow 220
+colour w = #ccd1da
+colour s = #9aa1b3
+colour S = #6d7489
+colour d = #474c60
+colour k = #1c1b26
+when touched by folk: say "Goodbye!", sound Boing, stars 10 cyan, push up 640 them
+
+[item gold]
+name = Gold Bar
+about = Worth a lot, and weighs even more.
+weight = 24
+grip = 12 5
+|....llllllllllllllll....|
+|...lllllllllllllllllY...|
+|...llllllllllllllllll...|
+|...YYYYYYYYYYYYYYYYYN...|
+|..YYYYYYYYYYYYYYYYYYNY..|
+|..YYYYYYNNNNNNNNYYYYYN..|
+|..YYYYYYNyyyyyyNYYYYYN..|
+|.YYYYYYYNNNNNNNNYYYYYYN.|
+|.YYYYYYYYYYYYYYYYYYYYYN.|
+|.YYYYYYYYYYYYYYYYYYYYYYN|
+|NNNNNNNNNNNNNNNNNNNNNNNN|
+colour l = #fae497
+colour y = #e4b955
+colour Y = #bf8b34
+colour N = #8c5f24
+
+
+# ---- Weapons -----------------------------------------------------------------------------------
+
+# A gun can throw whatever you like. "aimed" means that it points where its owner looks.
+[item dart_gun]
+name = Dart Gun
+about = Sends folk to bed from a safe distance.
+weight = 2.6
+gun = throw dart
+wait = 0.45
+speed = 1150
+spread = 0.6
+kick = 60
+push = 80
+sound = Puff
+cases = no
+grip = 12 13 aimed
+muzzle = 38 5
+|.........dllllllllld..................|
+|.........dgggggggggd..................|
+|.........dgggggggggd..................|
+|.........dgggggggggd................dd|
+|...ttttwuuuwuuuwuuuwuwwwwwwwwwwwwwwwdd|
+|kttttttuuuuuuuuuuuuuusssssssssssssssdd|
+|kttttttutututututututddddddddddddddddd|
+|ktttttttututututututu...............dd|
+|ktttttttttttttttsttdt.................|
+|kttttttTtTTTTTTTsTtdt.................|
+|kttt......TTTTT.dddd..................|
+|ktt.......TTTT........................|
+|k........TTTTT........................|
+|.........TTTTT........................|
+|.........TTTT.........................|
+|.........TTTT.........................|
+colour w = #ccd1da metal
+colour s = #9aa1b3 metal
+colour d = #474c60 metal
+colour T = #22575c plastic
+colour t = #34807d plastic
+colour u = #58aba0 plastic
+colour k = #173a42 plastic
+colour g = #a8e05a glass
+colour l = #e2ffa8 glass
+
+[item dart]
+name = Sleeping Dart
+about = One is enough. Mind where you step.
+weight = 0.2
+point = 15 2 right 7
+grip = 6 3
+number used = 0
+|rrrr............|
+|rrrrllllll......|
+|.RRRggggggSSwwww|
+|.RRRggggggSS....|
+|rrrrgggggg......|
+|rrrr............|
+colour r = #d9413f plastic
+colour R = #8a2a2e plastic
+colour g = #a8e05a
+colour l = #e2ffa8
+colour S = #6d7489
+colour w = #ccd1da
+when touched by folk: if used = 0, set used 1, give nap, sound Inject 60%
+
+
+# ---- Liquids -------------------------------------------------------------------------------------
+
+[liquid upside]
+name = Upside Juice
+about = Whoever drinks it goes up in the world.
+colour = lavender
+glow = 45%
+thick = 12%
+does = float
+
+[liquid phoenix]
+name = Phoenix Tears
+about = A few drops, and they are back on their feet.
+colour = #ffb03a
+glow = 80%
+thick = 20%
+heat = 45
+does = graft
+
+[liquid ectoplasm]
+name = Ectoplasm
+about = Cold, wobbly and probably somebody's.
+colour = #6fdc94
+glow = 38%
+see-through = 45%
+thick = 45%
+wobbly = 65%
+does = slime
+
+[liquid brine]
+name = Brine
+about = Keeps brains fresh for up to four hundred years.
+colour = #8fdcae
+glow = 20%
+see-through = 50%
+does = water
+
+# This one is hot and turns solid as soon as it cools down.
+[liquid melt]
+name = Molten Gold
+about = Pour it into a mould, and be patient.
+colour = #ffb52e
+glow = 95%
+thick = 40%
+weight = 6
+heat = 1080
+does = steel
+hardens below = 500
+into = gold
+
+
+# ---- Folk ------------------------------------------------------------------------------------------
+
+[folk professor]
+name = Professor Beet
+about = Three degrees, none of them in what happens down here.
+like = pumpkin
+skin = #8a2450
+limbs = #3f7a3a
+inside = #e06a8a
+juice = #c0185a
+pattern = stripes
+face = 3
+tall = 108%
+voice = 130%
+
+[folk clone]
+name = Clone
+about = Looks like somebody you know. Fresh from the vat, and still a little soft.
+like = butternut
+skin = #a6e0a0
+limbs = #7cc08a
+inside = #e8ffd8
+juice = #7cf08a
+pattern = smooth
+face = 1
+tough = 70%
+
+[folk patchwork]
+name = Patchwork
+about = Made of leftovers. Hard to break, as that has been done already.
+like = calabash
+skin = #8d9c58
+limbs = #5a6a80
+inside = #c8d890
+juice = #6fe07a
+pattern = stitched
+face = 5
+wide = 112%
+tough = 260%
+weight = 140%
+voice = 45%
+
+
+# ---- A place ------------------------------------------------------------------------------------------
+
+[place basement]
+name = The Basement
+about = The rent is low down here. Nobody asks why.
+sky = bunker
+walls = none
+light = 46% #c4e4e4
+sound = Under
+echo = 45%
+tile c = concrete
+tile m = plate
+tile t = tiles
+tile E = ectoplasm
+room = 32 32 1344 224 plates #9fb6b2 80%
+room = 32 256 1344 288 tiles #7f9f9a 70%
+thing = table 420 224
+thing = dart_gun 400 190
+thing = brain_jar 440 190
+thing = button 650 224
+thing = professor 560 224
+thing = robot 790 224
+thing = pylon 1250 224
+thing = vat 110 448
+thing = patchwork 250 448
+thing = plate 500 448
+thing = stasis 320 448
+thing = hole 960 448
+thing = polite_bomb 1120 448
+thing = gold 1290 448
+thing = gold 1318 448
+thing = gold 1304 436
+decor = hanging lamp 420 60
+decor = hanging lamp 790 60
+decor = hanging lamp 1200 60
+decor = hanging lamp 420 284
+decor = hanging lamp 1200 284
+decor = whiteboard 560 160
+decor = computer 720 224
+decor = screen 880 150
+decor = specimen 1160 224
+decor = locker 90 224
+decor = warning sign 640 170
+decor = warning sign 700 380
+decor = console 400 448
+decor = standing pipe 60 448
+decor = robot arm 1130 334
+decor = rungs 1360 448
+bubbles = 720 500 5 green
+steam = 1345 224 4
+|cccccccccccccccccccccccccccccccccccccccccccc|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|c..................@.......................c|
+|cmmmmm....mmmmmmmmmmmmmmmmmmmm....mmmmmmmmmc|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|c..........................................c|
+|cttttttttttttttttEEEEEEEEEEttttttttttttttttc|
+|cttttttttttttttttEEEEEEEEEEttttttttttttttttc|
+|cttttttttttttttttEEEEEEEEEEttttttttttttttttc|
+|cccccccccccccccccccccccccccccccccccccccccccc|
