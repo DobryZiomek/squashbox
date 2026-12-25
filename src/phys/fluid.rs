@@ -9,6 +9,7 @@
 use super::*;
 use crate::jobs::{par_for, Shared};
 
+pub mod mill;
 mod still;
 
 /// How far beads feel each other, how far apart they settle, and how close they get to surfaces.
@@ -17,8 +18,6 @@ pub const GAP: f32 = 4.4;
 pub const RAD: f32 = 2.0;
 /// Mass of one bead of water: what the pixels it takes up would weigh.
 pub const WEIGHT: f32 = 0.6;
-/// More would be too slow.
-pub const MOST: usize = 12_000;
 /// Marks beads that are to be taken out before the next step.
 pub const GONE: u16 = u16::MAX;
 /// Beads that hit anything harder than this are always reported, even against the ground.
@@ -51,6 +50,7 @@ const DOZE: u8 = 45;
 const CHAIN: u8 = 60;
 
 /// How a liquid moves. What it does to things is up to the game.
+#[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct Flow {
     /// Compared to water.
@@ -71,6 +71,13 @@ pub struct Flow {
     pub blend: f32,
     /// Report contact with the ground as well, for liquids that hold on to things.
     pub sticky: bool,
+}
+
+/// Where a body is at the end of substep `s`.
+fn pose(b: &Body, s: usize, dt: f32) -> Pose {
+    let t = (s + 1) as f32 / SUB as f32;
+    let q = Rot::new(lerp(b.ang0, b.ang, t));
+    Pose { xf: Xf { p: b.pos0.lerp(b.pos, t), q }, v: (b.pos - b.pos0) * (1.0 / dt), w: (b.ang - b.ang0) / dt }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -201,6 +208,9 @@ pub struct Fluid {
     lies: Vec<still::Lies>,
     /// Bodies held up by liquid.
     afloat: Vec<u32>,
+    pace: mill::Pace,
+    job: mill::Job,
+    back: mill::Answer,
     tick: u32,
     pub awake: usize,
 }
@@ -438,6 +448,29 @@ impl Fluid {
             return;
         }
 
+        let mut tasks = self.run.len().div_ceil(CHUNK);
+        if self.tasks.len() < tasks {
+            self.tasks.resize_with(tasks, Task::default);
+        }
+        self.poses.resize(w.bodies.len(), Pose::default());
+        if self.lies.len() < w.bodies.len() {
+            self.lies.resize(w.bodies.len(), still::Lies::default());
+        }
+        if self.milled(w, flows, dt) {
+            for &id in &self.wet {
+                self.poses[id as usize] = pose(&w.bodies[id as usize], SUB - 1, dt);
+            }
+            tasks = 1;
+        } else {
+            let t = crate::jobs::now_us();
+            self.grind(w, flows, dt);
+            self.pace.note(false, (crate::jobs::now_us() - t) as f32, self.run.len());
+        }
+        self.press(w, flows, tasks, dt);
+    }
+
+    /// The hard part, on the processor.
+    fn grind(&mut self, w: &World, flows: &[Flow], dt: f32) {
         self.now.clear();
         self.vel.clear();
         self.rho.clear();
@@ -450,27 +483,16 @@ impl Fluid {
             self.kind.push(b.k);
             self.hold.push(b.hold);
         }
+        let n = self.beads.len();
         self.to.clone_from(&self.now);
         self.out.resize(n, (V2::ZERO, V2::ZERO, 0, NONE));
         self.met.clear();
         self.met.resize(n, NONE);
-
-        let tasks = self.run.len().div_ceil(CHUNK);
-        if self.tasks.len() < tasks {
-            self.tasks.resize_with(tasks, Task::default);
-        }
         self.meet();
-        self.poses.resize(w.bodies.len(), Pose::default());
-        if self.lies.len() < w.bodies.len() {
-            self.lies.resize(w.bodies.len(), still::Lies::default());
-        }
         let h = dt / SUB as f32;
         for s in 0..SUB {
             for &id in &self.wet {
-                let b = &w.bodies[id as usize];
-                let t = (s + 1) as f32 / SUB as f32;
-                let q = Rot::new(lerp(b.ang0, b.ang, t));
-                self.poses[id as usize] = Pose { xf: Xf { p: b.pos0.lerp(b.pos, t), q }, v: (b.pos - b.pos0) * (1.0 / dt), w: (b.ang - b.ang0) / dt };
+                self.poses[id as usize] = pose(&w.bodies[id as usize], s, dt);
             }
             self.drift(flows, w.gravity * h, h);
             self.crowd();
@@ -491,13 +513,28 @@ impl Fluid {
                 self.busy[(y * self.cols + x) as usize] = DOZE;
             }
         }
-        self.sift(flows, w.gravity);
-        self.press(w, flows, tasks, dt);
+        let mut place = vec![0; self.beads.len()];
+        self.run.iter().enumerate().for_each(|(m, &i)| place[i as usize] = m);
+        self.sift_by(flows, w.gravity, |s, i, f| {
+            let m = place[i];
+            let (t, m) = (&s.tasks[m / CHUNK], m % CHUNK);
+            let near = if m == 0 { 0 } else { t.ends[m - 1] as usize }..t.ends[m] as usize;
+            t.near[near].iter().for_each(|&j| f(j as usize));
+        });
+    }
+
+    /// Two beads change places.
+    fn trade(&mut self, i: usize, j: usize) {
+        let (a, b) = (self.beads[i], self.beads[j]);
+        self.beads[i] = Bead { p: a.p, hold: a.hold, rho: a.rho, near: a.near, ..b };
+        self.beads[j] = Bead { p: b.p, hold: b.hold, rho: b.rho, near: b.near, ..a };
+        let (x, y) = self.cell_of(a.p);
+        self.busy[(y * self.cols + x) as usize] = DOZE;
     }
 
     /// Beads can get stuck in a layer, like marbles in a box. So a heavy one now and then trades
-    /// places with a lighter one below it.
-    fn sift(&mut self, flows: &[Flow], pull: V2) {
+    /// places with a lighter one below it. `near` goes through the neighbours of a bead.
+    fn sift_by(&mut self, flows: &[Flow], pull: V2, near: impl Fn(&Fluid, usize, &mut dyn FnMut(usize))) {
         let (mut lo, mut hi) = (f32::MAX, 0.0f32);
         for &i in &self.run {
             let m = flows[self.beads[i as usize].k as usize].mass;
@@ -512,25 +549,22 @@ impl Fluid {
             if hash2(i as i32, self.tick as i32, 11) > 0.16 {
                 continue;
             }
-            let t = &self.tasks[m / CHUNK];
-            let m = m % CHUNK;
-            let near = if m == 0 { 0 } else { t.ends[m - 1] as usize }..t.ends[m] as usize;
             let (p, mass) = (self.beads[i].p, flows[self.beads[i].k as usize].mass);
+            if mass - 0.01 <= lo {
+                // Nothing is lighter.
+                continue;
+            }
             let mut best = (1.5, usize::MAX);
-            for &j in &t.near[near] {
-                let o = &self.beads[j as usize];
+            near(self, i, &mut |j| {
+                let o = &self.beads[j];
                 let d = o.p - p;
                 let low = d.dot(down);
                 if low > best.0 && d.len2() < 42.0 && flows[o.k as usize].mass < mass - 0.01 {
-                    best = (low, j as usize);
+                    best = (low, j);
                 }
-            }
+            });
             if best.1 != usize::MAX {
-                let (a, b) = (self.beads[i], self.beads[best.1]);
-                self.beads[i] = Bead { p: a.p, hold: a.hold, rho: a.rho, near: a.near, ..b };
-                self.beads[best.1] = Bead { p: b.p, hold: b.hold, rho: b.rho, near: b.near, ..a };
-                let (x, y) = self.cell_of(p);
-                self.busy[(y * self.cols + x) as usize] = DOZE;
+                self.trade(i, best.1);
             }
         }
     }

@@ -23,6 +23,7 @@ use crate::game::{maps, Game};
 use crate::gfx::canvas::*;
 use crate::gfx::font;
 use crate::gfx::pix::*;
+use crate::gfx::view::Paper;
 use crate::jobs::now_us;
 use crate::math::*;
 use crate::mods::text::Kind;
@@ -501,7 +502,14 @@ impl App {
     }
 
     pub fn frame(&mut self, w: usize, h: usize, dt: f32, out: &mut [u32]) {
-        if w == 0 || h == 0 || out.len() < w * h {
+        if out.len() >= w * h {
+            self.frame_on(w, h, dt, Paper::Pixels(out));
+        }
+    }
+
+    /// One picture, wherever it goes.
+    pub fn frame_on(&mut self, w: usize, h: usize, dt: f32, mut out: Paper) {
+        if w == 0 || h == 0 {
             return;
         }
         let t0 = now_us();
@@ -570,9 +578,21 @@ impl App {
         }
         self.curtain(dt);
         self.hear(covered && !self.title);
-        self.play.paint(out, w, h, &self.ui.c, s, !covered);
+        let again = match &mut out {
+            Paper::Pixels(p) => Paper::Pixels(p),
+            Paper::Brush(b) => Paper::Brush(&mut **b),
+        };
+        self.play.paint_on(again, w, h, &self.ui.c, s, !covered);
         if std::mem::take(&mut self.snap) {
-            self.photograph(out, w, h);
+            match out {
+                Paper::Pixels(p) => self.photograph(p, w, h),
+                // What a graphics card painted is hard to get back, so paint this one again.
+                Paper::Brush(_) => {
+                    let mut p = vec![0; w * h];
+                    self.play.paint(&mut p, w, h, &self.ui.c, s, !covered);
+                    self.photograph(&p, w, h);
+                }
+            }
         }
         if run && !self.title {
             self.unsaved += dt;

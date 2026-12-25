@@ -201,7 +201,9 @@ pub struct Chunk {
     pub col: Option<Box<[u32]>>,
     /// Grass and the like that hangs over whatever stands behind it.
     pub front: Option<Box<[u32]>>,
-    solid: [u64; CHUNK as usize],
+    pub solid: [u64; CHUNK as usize],
+    /// Changes whenever the pixels do. Squares with the same number look the same.
+    pub stamp: u32,
 }
 
 /// Copies share their squares until one of them gets stained.
@@ -275,6 +277,7 @@ impl Terrain {
             let ch = Arc::make_mut(ch);
             if let Some(p) = ch.col.as_mut().map(|c| &mut c[i]).filter(|p| **p != 0) {
                 *p = mix(*p, c, t) & 0xff_ffff | 1;
+                ch.stamp = super::next_stamp();
             }
         }
     }
@@ -282,7 +285,7 @@ impl Terrain {
 
 impl Chunk {
     fn empty() -> Chunk {
-        Chunk { back: None, col: None, front: None, solid: [0; CHUNK as usize] }
+        Chunk { back: None, col: None, front: None, solid: [0; CHUNK as usize], stamp: super::next_stamp() }
     }
 
     fn paint(x0: i32, y0: i32, blocks: &[&Block], front: Option<Box<[u32]>>) -> Option<Chunk> {

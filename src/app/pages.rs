@@ -364,7 +364,7 @@ fn scenes(ui: &mut Ui, s: &mut Shared) {
 }
 
 fn settings(ui: &mut Ui, s: &mut Shared) {
-    let r = middle(ui, 268, 236);
+    let r = middle(ui, 268, 253);
     let inner = body(ui, r, "Settings");
     cross(ui, rect(r.x, r.y + 11, r.w, r.h), s.asks);
     let x = inner.x;
@@ -406,6 +406,7 @@ fn settings(ui: &mut Ui, s: &mut Shared) {
         ("Screen shakes", &mut set.shake),
         ("Juice everywhere", &mut set.juice),
         ("Speed figures (F3)", &mut set.figures),
+        ("Use the graphics card", &mut set.card),
     ]
     .into_iter()
     .enumerate()

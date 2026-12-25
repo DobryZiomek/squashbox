@@ -10,7 +10,7 @@ use super::liquid::{find_liquid, liquids};
 use super::plant::{Plant, Slot};
 use super::*;
 use crate::art::folk::part::COUNT;
-use crate::phys::fluid::{Bead, GONE, MOST};
+use crate::phys::fluid::{Bead, GONE};
 use std::collections::HashMap;
 
 const MAGIC: &[u8; 4] = b"SQSH";
@@ -400,7 +400,7 @@ impl Game {
                     for _ in 0..b.u32()? {
                         let k = *kinds.get(b.u16()? as usize)?;
                         let (p, v, c, heat, age) = (b.v()?, b.v()?, b.u32()?, b.f()?, b.f()?);
-                        if let Some(k) = k.filter(|_| self.fluid.beads.len() < MOST) {
+                        if let Some(k) = k {
                             let mut x = Bead::new(p + shift, v, k, c);
                             (x.heat, x.age) = (heat, age);
                             self.fluid.add(x);

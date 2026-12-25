@@ -379,3 +379,14 @@ fn what_liquids_turn_into_exists() {
         assert!(l.sets == Sets::Never || find(l.into).is_some(), "{} sets into {:?}", l.key, l.into);
     }
 }
+
+/// There is no such thing as too much water, neither poured nor loaded.
+#[test]
+fn no_end_of_water() {
+    let mut g = Game::new(maps::map(maps::find("patch").unwrap()));
+    let (at, up) = (g.map.start.x, g.map.horizon - 20.0);
+    let made: usize = (0..20_000).map(|i| g.pour(0, v2(at - 500.0 + (i % 200) as f32 * 4.8, up - (i / 200) as f32 * 4.8), V2::ZERO, 0.0, 1, 0)).sum();
+    assert_eq!((made, g.fluid.beads.len()), (20_000, 20_000));
+    let (h, ..) = Game::load(&g.save(0, V2::ZERO, 360.0)).unwrap();
+    assert_eq!(h.fluid.beads.len(), 20_000);
+}

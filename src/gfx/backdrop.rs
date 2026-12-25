@@ -23,6 +23,8 @@ pub struct Layer {
 }
 
 pub struct Backdrop {
+    /// No other backdrop has the same number.
+    pub stamp: u32,
     /// Dithered sky rows, four pixels wide.
     pub sky: Vec<[u32; 4]>,
     /// Row of `sky` that sits on the horizon.
@@ -50,7 +52,7 @@ impl Backdrop {
                 row
             })
             .collect();
-        Backdrop { sky, sky_base: base, horizon, layers: Vec::new() }
+        Backdrop { stamp: super::next_stamp(), sky, sky_base: base, horizon, layers: Vec::new() }
     }
 
     pub fn row(&self, cam: V2, w: i32, h: i32, y: i32, time: f32, col: &mut [u32], ids: &mut [u16]) {

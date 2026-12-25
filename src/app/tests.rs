@@ -87,6 +87,33 @@ fn glide(r: &mut Rig, from: V2, to: impl Fn(&Rig) -> V2, frames: usize) {
     }
 }
 
+/// The mouse button held down in one spot: the liquid must keep coming, even once that spot lies
+/// deep below the surface.
+#[test]
+fn pouring_never_stops() {
+    let mut r = Rig::new(Store::none());
+    r.go(Go::Map(1));
+    let (x, floor) = (r.a.play.g.map.start.x, r.a.play.g.map.horizon);
+    // A basin that is full to 300 pixels above the mouse.
+    let k = crate::game::liquid::K_WATER;
+    for i in 0..13_000 {
+        let p = v2(x - 100.0 + (i % 42) as f32 * 4.8, floor - 4.0 - (i / 42) as f32 * 4.8);
+        r.a.play.g.pour(k, p, V2::ZERO, 0.0, 1, 0);
+    }
+    let water = items().iter().position(|i| matches!(i.act, catalog::Act::Liquid(l) if l == k)).unwrap();
+    r.a.play.choose(Some(Pick::Item(water as u16)));
+    r.a.play.flow = 100.0;
+    let spot = v2(x, floor - 40.0);
+    r.at(spot);
+    let before = r.a.play.g.fluid.beads.len();
+    r.a.button(Button::Left, true);
+    r.run(4);
+    let after = r.a.play.g.fluid.beads.len();
+    r.a.button(Button::Left, false);
+    println!("{before}, then {after}");
+    assert!(before > 12_000 && after > before + 200, "{before} drops, and only {after} after pouring");
+}
+
 /// Drag every weapon and every tool onto a hand, the way a player does it: hold it somewhere in the
 /// middle, move the mouse over to the hand, let go. Nobody runs away from it.
 #[test]

@@ -328,9 +328,13 @@ pub fn belt(ui: &mut Ui, p: &mut Play, right: i32) {
         ui.c.text(r.x + 24, r.y + 5, &name, DARK);
         let on = ui.area(r);
         if liquid {
-            // From a trickle to a flood.
-            const MOST: f32 = 12.0;
-            p.flow = 1.0 + (MOST - 1.0) * ui.slider(uid("flow"), rect(r.x + 31 + long, r.y + 6, 66, 8), (p.flow - 1.0) / (MOST - 1.0));
+            // From a trickle to a deluge. Squared, so that small amounts are still easy to set.
+            const MOST: f32 = 100.0;
+            let at = ((p.flow - 1.0) / (MOST - 1.0)).max(0.0).sqrt();
+            let to = ui.slider(uid("flow"), rect(r.x + 31 + long, r.y + 6, 66, 8), at);
+            if to != at {
+                p.flow = 1.0 + (MOST - 1.0) * to * to;
+            }
             if on {
                 ui.say("How much", "Hold the mouse button in the world to pour.", "", r);
             }

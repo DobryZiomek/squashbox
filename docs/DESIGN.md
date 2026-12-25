@@ -66,7 +66,7 @@ themselves up for ever.
 
 ## Liquids
 
-A liquid is up to 12,000 small beads (`phys/fluid.rs`). Beads that are crowded push each other
+A liquid is any number of small beads (`phys/fluid.rs`). Beads that are crowded push each other
 apart, and beads close to each other drag each other along; how much of either makes the difference
 between water and honey. All beads move at the same time, on all threads, and a neighbourhood that
 has come to rest falls asleep until something stirs it.
@@ -87,6 +87,13 @@ Three things were harder than they look:
   replaced by what is really true: the weight of the liquid that would be there instead
   (`phys/fluid/still.rs`). Splashes and waves are left to the beads.
 - **Walking.** Legs that wade feel only part of it, or nobody would get through a puddle.
+
+Where there is a graphics card, it works out how the beads move once there are enough of them to be
+worth the trip (`phys/fluid/mill.rs` and `gpu/flow.wgsl`). It gets the beads and the solid shapes
+around them, and hands back within the same tick where the beads went and what they pushed. So
+everything else, from chemistry to saving, neither knows nor cares. The game keeps an eye on who is
+quicker and asks that one. Bodies, joints and contacts stay on the processor: they are solved one
+after the other, each building on the last, which is just what a graphics card is bad at.
 
 The ponds and lakes of the places are painted, not poured: a surface with waves, and a lift for
 whatever is below it. Mill Pond alone would take thirty thousand beads.
@@ -116,7 +123,7 @@ A swing or a stab is faster than that and lands as usual.
 
 ## Drawing
 
-There is no graphics card code. The world is drawn at one buffer pixel per world pixel, usually
+The world is drawn at one buffer pixel per world pixel, usually
 about 640 by 360, in parallel bands (`gfx/view.rs`):
 
 1. scenery, painted rooms, ground, liquids, sprites, particles: colour plus an id for each pixel
@@ -126,9 +133,13 @@ about 640 by 360, in parallel bands (`gfx/view.rs`):
 The beads of a liquid are never seen. Each adds a round hill to a landscape, and wherever that is
 high enough there is liquid; the edge of it gets a bright line.
 
-The result is scaled to the window, and the interface goes on top at its own scale. Doing this on
-the processor keeps the look identical everywhere, needs no shaders or drivers, and takes one or two
-milliseconds a frame on a recent desktop.
+The result is scaled to the window, and the interface goes on top at its own scale. On the
+processor this takes one or two milliseconds a frame on a recent desktop.
+
+With a graphics card, the same steps run there, through Vulkan (`src/gpu`). The processor's version
+is the one that counts: a test paints every place both ways and compares the pictures pixel by pixel.
+If there is no card, if it is switched off in the settings or if it gives up in the middle of a
+game, the processor takes over in a fresh window.
 
 ## Places
 
@@ -206,15 +217,17 @@ so they can't drift apart.
 | `src/zip.rs` | packing and unpacking |
 | `src/main.rs` | the window and the clock |
 | `src/sound.rs` | the way to the sound card |
+| `src/gpu` | the same drawing, and the movement of liquids, on a graphics card |
 
-Everything except the last two is a library without any dependencies, and the same on every system.
+Everything except the last three is a library without any dependencies, and the same on every system.
 
 ## One game, four systems
 
 | | Windows | macOS | Linux | FreeBSD |
 | --- | --- | --- | --- | --- |
 | Window, mouse, keys | `winit` | `winit` | `winit`: Wayland or X11 | `winit`: X11 or Wayland |
-| Pixels in it | `softbuffer` | `softbuffer` | `softbuffer` | `softbuffer` |
+| Pixels in it, without a graphics card | `softbuffer` | `softbuffer` | `softbuffer` | `softbuffer` |
+| Graphics card | `wgpu` on Vulkan | only the processor for now | `wgpu` on Vulkan, not tried yet | the same as Linux |
 | Sound | `cpal` | `cpal` | ALSA, if there is any | `/dev/dsp` |
 | When to draw | the desktop says when | a clock | Wayland says when, else a clock | the same |
 

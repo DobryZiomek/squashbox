@@ -60,8 +60,13 @@ fn glyph(c: u8, at: &dyn Fn(f32, f32) -> V2, x: f32, y: f32, color: u32, dots: &
 
 impl Game {
     pub fn draw(&self, view: &mut View, fr: &Frame, pt: &mut Painter) {
+        self.show((view.w, view.h), fr, pt, &mut |s| view.render(s));
+    }
+
+    /// Gather everything in sight and hand it to somebody who can paint.
+    pub fn show(&self, size: (i32, i32), fr: &Frame, pt: &mut Painter, paint: &mut dyn FnMut(&Scene)) {
         let (cam, alpha) = (fr.cam, fr.alpha);
-        let seen = Aabb::new(cam.x - 8.0, cam.y - 8.0, cam.x + view.w as f32 + 8.0, cam.y + view.h as f32 + 8.0);
+        let seen = Aabb::new(cam.x - 8.0, cam.y - 8.0, cam.x + size.0 as f32 + 8.0, cam.y + size.1 as f32 + 8.0);
         let Painter { list, faces, dots, lights, blobs } = pt;
         list.clear();
         faces.clear();
@@ -138,7 +143,7 @@ impl Game {
         // Rooms have lamps, they don't get quite as dark.
         let dusk = lerp(0.45, 1.0, day);
         let rooms: Vec<(Aabb, [f32; 3])> = self.map.rooms.iter().filter(|r| r.0.hits(&seen)).map(|r| (r.0, r.1.map(|c| c * dusk))).collect();
-        view.render(&Scene {
+        paint(&Scene {
             cam,
             back: fr.back,
             blobs,

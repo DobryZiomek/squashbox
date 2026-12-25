@@ -169,9 +169,10 @@ Run the 338 tests with `cargo test`. They have passed on Windows, Linux and Free
 
 ## How fast it is
 
-No graphics card needed: one frame, physics and drawing together, usually takes one to five
-milliseconds. At 60 pictures a second there is room for 16.7. Measured on a Ryzen 9 9950X3D with
-eight threads:
+If there is a graphics card that knows Vulkan, it draws the picture and moves the liquids. The
+settings have a switch for that. But none is needed: on the processor alone, one frame, physics and
+drawing together, usually takes one to five milliseconds, and at 60 pictures a second there is room
+for 16.7. Measured without a graphics card on a Ryzen 9 9950X3D with eight threads:
 
 | Scene | Moving parts | One step of the world | Slowest step | Drawing at 1080p |
 | --- | ---: | ---: | ---: | ---: |
@@ -207,7 +208,8 @@ mods are read and how to add items to the game itself. The program can also show
 
 ```text
 squashbox --bench            measure how fast it runs here
-squashbox --check [SECONDS]  open the real window for a moment and time the frames
+squashbox --check [SECONDS]  open the real window for a moment and time the frames,
+                             first with the graphics card and then without
 squashbox --shot DIR [NAME]  render the scripted scenes, or just one
 squashbox --pictures DIR     render the pictures in this file
 squashbox --sheet DIR        render every sprite
@@ -223,7 +225,8 @@ and tunes. Use them, change them, share them. What you make with it is yours.
 
 The game itself uses no libraries. The window and the pixels in it come from
 [winit](https://github.com/rust-windowing/winit) and
-[softbuffer](https://github.com/rust-windowing/softbuffer), and sound on Windows and macOS goes
+[softbuffer](https://github.com/rust-windowing/softbuffer), the way to the graphics card is
+[wgpu](https://github.com/gfx-rs/wgpu), and sound on Windows and macOS goes
 through [cpal](https://github.com/rustaudio/cpal). They and everything they bring along are listed
 with their licences in [THIRD-PARTY.txt](THIRD-PARTY.txt), for all four systems. It belongs next to
 the program whenever you pass it on.

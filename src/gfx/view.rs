@@ -121,17 +121,17 @@ pub fn stamp(p: V2, mut f: impl FnMut(i32, i32, f32)) {
 }
 
 /// Which parts of the view are how deep under a liquid surface, in cells of eight pixels.
-struct Depths {
-    w: i32,
-    h: i32,
-    cells: Vec<u8>,
+pub struct Depths {
+    pub w: i32,
+    pub h: i32,
+    pub cells: Vec<u8>,
 }
 
 /// Rows of cells above the view that count as well.
-const ABOVE: i32 = 20;
+pub const ABOVE: i32 = 20;
 
 impl Depths {
-    fn new(blobs: &[Blob], cam: V2, w: i32, h: i32) -> Depths {
+    pub fn new(blobs: &[Blob], cam: V2, w: i32, h: i32) -> Depths {
         let (w, h) = (w / 8 + 3, h / 8 + 3 + ABOVE);
         let mut cells = vec![0u8; (w * h) as usize];
         for b in blobs {
@@ -773,6 +773,19 @@ fn land_row(t: &Terrain, cam: V2, y: i32, col: &mut [u32], ids: &mut [u16], laye
         }
         cx += 1;
     }
+}
+
+/// Somebody else who can paint: a graphics card, for example. Gets the same scene as [`View::render`]
+/// and does what [`present`] does as well.
+pub trait Brush {
+    /// `size` is how much of the world to paint, in pixels, and `window` how large the window is.
+    fn paint(&mut self, s: &Scene, size: (i32, i32), window: (usize, usize), fit: Fit, ui: &Canvas, ui_scale: usize);
+}
+
+/// Where a picture goes.
+pub enum Paper<'a> {
+    Pixels(&'a mut [u32]),
+    Brush(&'a mut dyn Brush),
 }
 
 /// How the world buffer maps to the window.

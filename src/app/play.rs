@@ -542,15 +542,23 @@ impl Play {
 
     /// One tick of pouring.
     fn pour(&mut self, k: u16, p: V2, asks: &mut Vec<Ask>) {
-        // On top of what already lies there rather than inside of it.
+        // On top of what already lies there rather than inside of it, however deep that is.
         let mut q = p;
-        for _ in 0..40 {
+        while q.y > 6.0 {
             if self.g.fluid.at(q).is_none_or(|i| self.g.fluid.beads[i].v.y > 45.0) {
                 break;
             }
             q.y -= 3.0;
         }
-        self.g.stream(k, q, v2(0.0, 1.0), self.flow, self.stroke);
+        // Whatever finds no room there starts a bit further up, so that all of it comes out.
+        let mut left = self.flow;
+        for _ in 0..12 {
+            left -= self.g.stream(k, q, v2(0.0, 1.0), left, self.stroke) as f32;
+            q.y -= 8.0;
+            if left < 1.0 || q.y < 6.0 || self.g.land.solid(q.x as i32, q.y as i32) || self.g.phys.solid_at(q) {
+                break;
+            }
+        }
         asks.push(Ask::Hum(Sfx::Pour));
     }
 
@@ -1152,6 +1160,10 @@ impl Play {
     // ---- picture ------------------------------------------------------------------------
 
     pub fn paint(&mut self, out: &mut [u32], w: usize, h: usize, ui: &Canvas, scale: usize, previews: bool) {
+        self.paint_on(Paper::Pixels(out), w, h, ui, scale, previews);
+    }
+
+    pub fn paint_on(&mut self, out: Paper, w: usize, h: usize, ui: &Canvas, scale: usize, previews: bool) {
         let t0 = crate::jobs::now_us();
         if self.level == 0.0 {
             // The first picture of a new place comes before the first look at the controls.
@@ -1165,7 +1177,7 @@ impl Play {
         let cam = v2(tl.x.floor(), tl.y.floor());
         let off = (tl - cam) * self.zoom;
         let off = v2(off.x.round(), off.y.round());
-        self.view.resize((w as f32 / self.zoom).ceil() as i32 + 2, (h as f32 / self.zoom).ceil() as i32 + 2);
+        let size = ((w as f32 / self.zoom).ceil() as i32 + 2, (h as f32 / self.zoom).ceil() as i32 + 2);
 
         let p = self.g.cursor;
         let mut ops: Vec<Op> = Vec::new();
@@ -1226,8 +1238,15 @@ impl Play {
         }
         let hover = if previews { self.hover } else { None };
         let alpha = clamp01(self.acc / DT);
-        self.g.draw(&mut self.view, &Frame { back: &self.back, cam, alpha, hover, extra: &ops }, &mut self.pt);
-        present(out, w, h, &self.view, Fit { zoom: self.zoom, off }, ui, scale);
+        let (frame, fit) = (Frame { back: &self.back, cam, alpha, hover, extra: &ops }, Fit { zoom: self.zoom, off });
+        match out {
+            Paper::Pixels(out) => {
+                self.view.resize(size.0, size.1);
+                self.g.draw(&mut self.view, &frame, &mut self.pt);
+                present(out, w, h, &self.view, fit, ui, scale);
+            }
+            Paper::Brush(b) => self.g.show(size, &frame, &mut self.pt, &mut |s| b.paint(s, size, (w, h), fit, ui, scale)),
+        }
         self.draw_us += ((crate::jobs::now_us() - t0) as f32 - self.draw_us) * 0.1;
     }
 

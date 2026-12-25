@@ -1,7 +1,7 @@
 //! What flows: the liquids one can pour, and what they do to the world and to each other.
 
 use super::*;
-use crate::phys::fluid::{Bead, Flow, GAP, GONE, MOST, RAD};
+use crate::phys::fluid::{Bead, Flow, GAP, GONE, RAD};
 
 /// When and how a liquid turns solid.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -162,7 +162,7 @@ impl Game {
     /// all out.
     pub fn stream(&mut self, k: u16, at: V2, dir: V2, n: f32, stroke: u32) -> usize {
         let r = 3.0 + 0.9 * n;
-        let v = dir * (n / (2.0 * r / GAP) * GAP * 0.87 / DT).clamp(70.0, 460.0);
+        let v = dir * (n / (2.0 * r / GAP) * GAP * 0.87 / DT).clamp(70.0, 600.0);
         let want = n as usize + self.rng.chance(n.fract()) as usize;
         let mut made = 0;
         for _ in 0..want * 2 {
@@ -204,24 +204,12 @@ impl Game {
         if close || self.phys.solid_at(p) {
             return false;
         }
-        if self.fluid.beads.len() >= MOST {
-            self.recycle();
-        }
         let c = mix(l.color, if self.rng.chance(0.5) { 0xffffff } else { 0x000000 }, self.rng.f() * 0.07);
         let mut b = Bead::new(p, v + self.rng.in_disc() * 6.0, k, c);
         b.heat = l.heat;
         b.pour = stroke;
         self.fluid.add(b);
         true
-    }
-
-    /// Too much of it: take out one of the oldest beads around.
-    fn recycle(&mut self) {
-        let n = self.fluid.beads.len();
-        let old = (0..24).map(|_| self.rng.below(n)).filter(|&i| self.fluid.beads[i].k != GONE).max_by(|&a, &b| self.fluid.beads[a].age.total_cmp(&self.fluid.beads[b].age));
-        if let Some(i) = old {
-            self.fluid.remove(i);
-        }
     }
 
     /// Take back a pour. Returns whether anything was left of it.

@@ -22,6 +22,8 @@ pub struct Settings {
     pub debris: f32,
     /// Show speed figures.
     pub figures: bool,
+    /// Let the graphics card help, if there is one.
+    pub card: bool,
     /// How many of the first hints have been followed.
     pub learnt: u32,
     /// Mods that are switched off.
@@ -30,7 +32,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { master: 0.8, effects: 0.9, music: 0.6, tune: 0, size: 0, full: false, shake: true, juice: true, debris: 30.0, figures: false, learnt: 0, off: Vec::new() }
+        Settings { master: 0.8, effects: 0.9, music: 0.6, tune: 0, size: 0, full: false, shake: true, juice: true, debris: 30.0, figures: false, card: true, learnt: 0, off: Vec::new() }
     }
 }
 
@@ -55,6 +57,7 @@ impl Settings {
                 ("screen shake", _) => s.shake = on,
                 ("juice", _) => s.juice = on,
                 ("figures", _) => s.figures = on,
+                ("graphics card", _) => s.card = on,
                 ("mods switched off", _) => s.off = v.split('|').map(|m| m.trim().to_string()).filter(|m| !m.is_empty()).collect(),
                 _ => {}
             }
@@ -65,7 +68,7 @@ impl Settings {
     pub fn write(&self) -> String {
         let yn = |b: bool| if b { "yes" } else { "no" };
         format!(
-            "volume = {:.2}\neffects = {:.2}\nmusic = {:.2}\ntune = {}\ninterface size = {}\nfullscreen = {}\nscreen shake = {}\njuice = {}\ndebris seconds = {:.0}\nfigures = {}\nhints followed = {}\nmods switched off = {}\n",
+            "volume = {:.2}\neffects = {:.2}\nmusic = {:.2}\ntune = {}\ninterface size = {}\nfullscreen = {}\nscreen shake = {}\njuice = {}\ndebris seconds = {:.0}\nfigures = {}\ngraphics card = {}\nhints followed = {}\nmods switched off = {}\n",
             self.master,
             self.effects,
             self.music,
@@ -76,6 +79,7 @@ impl Settings {
             yn(self.juice),
             self.debris,
             yn(self.figures),
+            yn(self.card),
             self.learnt,
             self.off.join(" | ")
         )
@@ -289,7 +293,7 @@ mod tests {
     #[test]
     fn settings_survive_a_round_trip() {
         let off = vec!["Mad Lab".to_string(), "x=y".to_string()];
-        let s = Settings { master: 0.35, tune: 2, size: -1, full: true, shake: false, debris: 55.0, learnt: 4, off, ..Settings::default() };
+        let s = Settings { master: 0.35, tune: 2, size: -1, full: true, shake: false, card: false, debris: 55.0, learnt: 4, off, ..Settings::default() };
         assert_eq!(Settings::read(&s.write()), s);
         assert_eq!(Settings::read("garbage\nvolume = NaN\nmusic=9\n= =\n"), Settings { music: 1.0, ..Settings::default() });
     }

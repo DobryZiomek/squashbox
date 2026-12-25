@@ -1,7 +1,8 @@
-//! The desktop shell: a window, a pixel surface, an audio stream and a clock.
+//! The desktop shell: a window, something to paint on, an audio stream and a clock.
 //! Everything else lives in the dependency-free library next door.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod gpu;
 mod sound;
 
 use squashbox_core::app::store::{self, Store};
@@ -9,13 +10,15 @@ use squashbox_core::app::workshop::guide;
 use squashbox_core::app::{logo, pointer_art, App, Button, Key, Pointer};
 use squashbox_core::audio::{self, SharedDesk};
 use squashbox_core::gfx::pix::Sprite;
+use squashbox_core::gfx::view::Paper;
+use squashbox_core::phys::fluid::mill;
 use squashbox_core::{art, bench, film};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
@@ -29,7 +32,8 @@ SQUASHBOX, a sandbox full of living gourds and bad ideas.
 
   squashbox                    play
   squashbox --bench            measure how fast it runs here
-  squashbox --check [SECONDS]  open the real window for a moment and time the frames
+  squashbox --check [SECONDS]  open the real window for a moment and time the frames,
+                               first with the graphics card and then without
   squashbox --shot DIR [NAME]  render the scripted scenes, or just one
   squashbox --pictures DIR     render the pictures in the README
   squashbox --sheet DIR        render every sprite
@@ -170,7 +174,7 @@ fn run(check: Option<f32>) {
     el.set_control_flow(ControlFlow::Poll);
     let app = App::with_mods(store, desk, store::beside());
     let now = Instant::now();
-    let mut shell = Shell { full: app.set.full, app, view: None, last: now, look: None, looks: Vec::new(), wheel: 0.0, sound: speaker.is_some(), check, born: now, work: Vec::new(), beat: Beat::new(), led: led(&el), hidden: false };
+    let mut shell = Shell { full: app.set.full, app, view: None, last: now, look: None, looks: Vec::new(), wheel: 0.0, sound: speaker.is_some(), check, born: now, work: Vec::new(), painters: Vec::new(), beat: Beat::new(), led: led(&el), hidden: false, broken: false };
     if let Err(e) = el.run_app(&mut shell) {
         sorry(format!("The window closed unexpectedly.\n{e}"), check.is_some());
     }
@@ -188,11 +192,17 @@ fn led(_el: &EventLoop<()>) -> bool {
     false
 }
 
-type Surface = softbuffer::Surface<Rc<Window>, Rc<Window>>;
+/// What pictures are painted on.
+enum Sheet {
+    /// By a graphics card.
+    Card(Box<gpu::paint::Easel>),
+    /// By the processor.
+    Plain(softbuffer::Surface<Arc<Window>, Arc<Window>>),
+}
 
 struct Shell {
     app: App,
-    view: Option<(Rc<Window>, Surface)>,
+    view: Option<(Arc<Window>, Sheet)>,
     last: Instant,
     full: bool,
     /// The pointer on show, and all those drawn so far, by kind and scale.
@@ -202,12 +212,17 @@ struct Shell {
     sound: bool,
     check: Option<f32>,
     born: Instant,
-    work: Vec<f32>,
+    /// How long each picture took, and whether the card painted it.
+    work: Vec<(bool, f32)>,
+    /// The cards that did.
+    painters: Vec<String>,
     beat: Beat,
     /// The window system tells us when to draw.
     led: bool,
     /// Other windows cover this one.
     hidden: bool,
+    /// The graphics card has failed us. Not again today.
+    broken: bool,
 }
 
 /// Large enough to play, but never larger than the screen has room for.
@@ -243,7 +258,7 @@ fn rgba(s: &Sprite, k: u32) -> (Vec<u8>, u32, u32) {
 }
 
 impl Shell {
-    fn open(&self, el: &ActiveEventLoop) -> Result<(Rc<Window>, Surface), Box<dyn std::error::Error>> {
+    fn open(&self, el: &ActiveEventLoop) -> Result<(Arc<Window>, Sheet), Box<dyn std::error::Error>> {
         let (px, w, h) = rgba(&logo::icon(64), 1);
         let how = Window::default_attributes()
             .with_title("SQUASHBOX")
@@ -254,24 +269,80 @@ impl Shell {
         // The name under which desktops look for its icon.
         #[cfg(all(unix, not(target_os = "macos")))]
         let how = winit::platform::x11::WindowAttributesExtX11::with_name(how, "squashbox", "squashbox");
-        let win = Rc::new(el.create_window(how)?);
+        let win = Arc::new(el.create_window(how)?);
+        mill::hire(None);
+        if self.wants_card() {
+            if let Some(e) = gpu::paint::Easel::new(Some(win.clone().into())) {
+                if let Some(p) = gpu::flow::Pump::new(e.card.clone()) {
+                    mill::hire(Some(Box::new(p)));
+                }
+                if e.card.ok() {
+                    return Ok((win, Sheet::Card(Box::new(e))));
+                }
+                mill::hire(None);
+            }
+        }
         let ctx = softbuffer::Context::new(win.clone())?;
         let surface = softbuffer::Surface::new(&ctx, win.clone())?;
-        Ok((win, surface))
+        Ok((win, Sheet::Plain(surface)))
+    }
+
+    fn wants_card(&self) -> bool {
+        self.app.set.card && !self.broken
+    }
+
+    /// Start over with a new window in the place of the old one. Once a card has painted in a
+    /// window, nobody else can be sure to be seen in there.
+    fn reopen(&mut self, el: &ActiveEventLoop) {
+        let Some((old, sheet)) = self.view.take() else { return };
+        let (size, at, big) = (old.inner_size(), old.outer_position().ok(), old.is_maximized());
+        drop(sheet);
+        match self.open(el) {
+            Ok(v) => {
+                if !self.full {
+                    if let Some(p) = at.filter(|_| !big) {
+                        v.0.set_outer_position(p);
+                        let _ = v.0.request_inner_size(size);
+                    }
+                    v.0.set_maximized(big);
+                }
+                v.0.focus_window();
+                self.view = Some(v);
+                self.look = None;
+            }
+            Err(e) => {
+                sorry(format!("The window could not be opened.\n{e}"), self.check.is_some());
+                el.exit();
+            }
+        }
     }
 
     fn draw(&mut self, el: &ActiveEventLoop) {
         let now = Instant::now();
         let dt = now.duration_since(self.last).as_secs_f32();
         self.last = now;
-        let Some((win, surface)) = &mut self.view else { return };
+        let wants = self.wants_card();
+        let Some((win, sheet)) = &mut self.view else { return };
         let size = win.inner_size();
         let (Some(w), Some(h)) = (NonZeroU32::new(size.width), NonZeroU32::new(size.height)) else { return };
-        if surface.resize(w, h).is_ok() {
-            if let Ok(mut buf) = surface.buffer_mut() {
-                self.app.frame(w.get() as usize, h.get() as usize, dt, &mut buf);
+        let mut again = false;
+        match sheet {
+            Sheet::Card(easel) => {
                 win.pre_present_notify();
-                let _ = buf.present();
+                self.app.frame_on(w.get() as usize, h.get() as usize, dt, Paper::Brush(&mut **easel));
+                self.broken |= !easel.card.ok();
+                again = self.broken || !self.app.set.card;
+            }
+            Sheet::Plain(surface) => {
+                if surface.resize(w, h).is_ok() {
+                    if let Ok(mut buf) = surface.buffer_mut() {
+                        self.app.frame(w.get() as usize, h.get() as usize, dt, &mut buf);
+                        win.pre_present_notify();
+                        let _ = buf.present();
+                    }
+                }
+                // Only when somebody has just switched it on: not every computer has a card.
+                again |= !wants && self.app.set.card && !self.broken;
             }
         }
         if self.app.set.full != self.full {
@@ -283,13 +354,27 @@ impl Shell {
             self.app.point_to(&dir);
         }
         if self.check.is_some() {
-            self.work.push(now.elapsed().as_secs_f32() * 1000.0);
+            let card = match &self.view {
+                Some((_, Sheet::Card(e))) => Some(e.card.name.clone()),
+                _ => None,
+            };
+            self.work.push((card.is_some(), now.elapsed().as_secs_f32() * 1000.0));
+            if let Some(c) = card.filter(|c| !self.painters.contains(c)) {
+                self.painters.push(c);
+            }
             if self.work.len() == 30 {
                 self.app.visit(0);
             }
+            // The second half is for the processor, so both get their turn.
+            if self.check.is_some_and(|s| self.born.elapsed().as_secs_f32() > s * 0.5) {
+                self.app.set.card = false;
+            }
         }
         if self.app.quit {
-            el.exit();
+            return el.exit();
+        }
+        if again {
+            self.reopen(el);
         }
         if !self.led {
             let hz = || self.view.as_ref()?.0.current_monitor()?.refresh_rate_millihertz();
@@ -328,16 +413,25 @@ impl Shell {
         el.exit();
         let (n, took) = (self.work.len(), self.born.elapsed().as_secs_f32());
         // The first frames include opening the window and the title scene.
-        let mut w = self.work.split_off(60.min(n));
-        w.sort_by(f32::total_cmp);
+        let w = self.work.split_off(60.min(n));
         let size = self.view.as_ref().map(|v| v.0.inner_size()).unwrap_or_default();
         println!("window {}x{}, {n} frames in {took:.1} s, sound {}", size.width, size.height, if self.sound { "on" } else { "missing" });
         if cfg!(all(unix, not(target_os = "macos"))) {
             println!("window system: {}", if self.led { "Wayland" } else { "X11" });
         }
-        match w.len() {
-            0 => println!("too few frames to say how long one takes. Is the screen asleep?"),
-            k => println!("work per frame: {:.2} ms typical, {:.2} ms at the 99th percentile", w[k / 2], w[(k - 1) * 99 / 100]),
+        if w.is_empty() {
+            println!("too few frames to say how long one takes. Is the screen asleep?");
+        }
+        if self.painters.is_empty() {
+            println!("no graphics card to paint with");
+        }
+        for card in [true, false] {
+            let mut t: Vec<f32> = w.iter().filter(|x| x.0 == card).map(|x| x.1).collect();
+            t.sort_by(f32::total_cmp);
+            if let k @ 1.. = t.len() {
+                let who = if card { self.painters.join(", ") } else { "the processor".into() };
+                println!("painted by {who}: {k} frames, {:.2} ms of work typical, {:.2} ms at the 99th percentile", t[k / 2], t[(k - 1) * 99 / 100]);
+            }
         }
     }
 }
