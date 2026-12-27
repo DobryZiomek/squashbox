@@ -11,7 +11,7 @@ use crate::gfx::font;
 use crate::gfx::pix::{Mat, Sprite};
 use crate::gfx::terrain::Skin;
 use crate::mods::item::title_of;
-use crate::mods::place::{decor_pic, DECOR, SKIES};
+use crate::mods::place::{air_pic, decor_pic, wall_pic, DECOR, SKIES};
 use crate::mods::rules::{ACTIONS, EVENTS, TESTS};
 use crate::mods::text::{material_name, Kind, Page, COLOURS, MATERIALS};
 use crate::mods::Look;
@@ -325,8 +325,41 @@ pub fn grounds() -> Vec<Choice> {
     Skin::ALL.into_iter().map(|k| one(k.name(), &title_of(k.name()), "", Pic::Ground(k))).collect()
 }
 
+/// Walls that stand in the back.
+pub fn walls() -> Vec<Choice> {
+    super::sheets::WALLS.iter().map(|(v, _)| one(v, &title_of(v), "", wall_pic(v).map_or(Pic::None, Pic::Own))).collect()
+}
+
+/// Steam, flames and everything else that goes on and on.
+pub fn airs() -> Vec<Choice> {
+    super::sheets::AIR.iter().map(|v| one(v, &title_of(v), "", air_pic(v).cloned().map_or(Pic::None, Pic::Own))).collect()
+}
+
+/// The long list of decorations in pieces: the first one of each, and what they have in common.
+const GROUPS: [(&str, &str); 14] = [
+    ("tree", "Plants and rocks"),
+    ("fence", "Farm and harbour"),
+    ("snowman", "Winter and fairground"),
+    ("tool wall", "All sorts"),
+    ("window", "In the street"),
+    ("stairs", "At home"),
+    ("vessel", "Works and laboratory"),
+    ("tombstone", "Graveyard and manor"),
+    ("stained glass", "Castle"),
+    ("palm", "Jungle and volcano"),
+    ("porthole", "In space"),
+    ("coral", "On the sea floor"),
+    ("desk", "Office and building site"),
+    ("cat", "Giant kitchen"),
+];
+
 pub fn decors() -> Vec<Choice> {
-    DECOR.iter().enumerate().map(|(k, d)| one(d.0, &title_of(&d.0.replace(' ', "_")), "", Pic::Decor(k))).collect()
+    let mut v = Vec::with_capacity(DECOR.len() + GROUPS.len());
+    for (k, d) in DECOR.iter().enumerate() {
+        v.extend(GROUPS.iter().find(|g| g.0 == d.0).map(|g| head(g.1)));
+        v.push(one(d.0, &title_of(&d.0.replace(' ', "_")), "", Pic::Decor(k)));
+    }
+    v
 }
 
 pub fn skies() -> Vec<Choice> {
@@ -354,8 +387,7 @@ pub fn tiles(own: Own) -> Vec<Choice> {
     v.push(head("Ground"));
     v.extend(grounds());
     v.extend(liquids(own, None).into_iter().map(|c| if c.name == "Of the game" { head("Liquids") } else { c }));
-    v.push(head("Decorations"));
-    v.extend(decors().into_iter().map(|c| Choice { value: format!("decor {}", c.value), ..c }));
+    v.extend(decors().into_iter().map(|c| if c.value.is_empty() { head(&format!("Decorations: {}", c.name)) } else { Choice { value: format!("decor {}", c.value), ..c } }));
     v.extend(items(own, None, true).into_iter().map(|c| if c.value.is_empty() { c } else { Choice { value: format!("thing {}", c.value), ..c } }));
     v
 }

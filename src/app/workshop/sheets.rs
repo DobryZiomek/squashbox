@@ -64,7 +64,7 @@ const FOLK: &[Group] = &[
 ];
 const PLACE: &[Group] = &[
     ("What it is", &["name", "about"]),
-    ("World", &["size", "start", "sky", "horizon", "light", "weather", "sound", "echo", "temperature", "gravity"]),
+    ("World", &["size", "start", "sky", "horizon", "light", "weather", "sound", "echo", "temperature", "clear water", "gravity"]),
     ("Ground", &["walls", "ground", "block", "shape", "pool", "smooth", "tile size"]),
     ("Furniture", &["thing", "decor", "picture", "lamp", "room", "furniture"]),
     ("In the air", &["steam", "smoke", "sparks", "drips", "bubbles", "flame", "waterfall"]),
@@ -94,7 +94,7 @@ pub fn fields(kind: Option<Kind>) -> Fields {
     }
 }
 
-const AIR: [&str; 7] = ["steam", "smoke", "sparks", "drips", "bubbles", "flame", "waterfall"];
+pub const AIR: [&str; 7] = ["steam", "smoke", "sparks", "drips", "bubbles", "flame", "waterfall"];
 
 /// Can there be several lines like this?
 pub fn many(kind: Option<Kind>, key: &str) -> bool {
@@ -184,6 +184,9 @@ pub const WALLS: &[(&str, &str)] = &[
     ("plates", ""),
     ("wavy", ""),
     ("rough", ""),
+    ("stones", ""),
+    ("glyphs", ""),
+    ("panels", ""),
     ("plain", ""),
 ];
 pub const WHEELS: &[(&str, &str)] = &[("small", "For carts."), ("wooden", "With spokes."), ("big", "For trucks."), ("huge", "For tractors.")];
@@ -415,7 +418,7 @@ impl Workshop {
             (_, "decor") => chooser::decors(),
             (_, "weather") => words(WEATHERS),
             (_, "pattern") => words(PATTERNS),
-            (_, "room") => words(WALLS),
+            (_, "room") => chooser::walls(),
             (_, "picture") => files(".png"),
             (_, "furniture") => files(".sqsh"),
             _ => chooser::colours(),

@@ -9,7 +9,7 @@ mod extras;
 mod gadgets;
 mod hands;
 mod labels;
-mod places;
+pub(crate) mod places;
 mod rules;
 
 /// Flat test ground at y = 1000, 2048 px wide.

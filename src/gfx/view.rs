@@ -61,7 +61,7 @@ impl Dry {
 /// What a pool is like.
 #[derive(Clone, Copy, Debug)]
 pub struct Wet {
-    /// Compared to water, 0 to 1.
+    /// Compared to the water of a pond, which is 1. More for the sea where it is warm.
     pub clear: f32,
     pub glow: u8,
     /// Covered by a crust that drifts and cracks.
@@ -343,7 +343,7 @@ impl Band<'_> {
                     self.ids[k] = id::AIR;
                 } else {
                     let a = if d < 3 { 86 } else { (104 + d / 3).min(196) };
-                    let a = 255 - ((255 - a) as f32 * look.clear) as i32;
+                    let a = (255 - ((255 - a) as f32 * look.clear) as i32).max(40);
                     self.col[k] = tinted(self.col[k], c, a as u8, look.glow);
                     if self.ids[k] == id::SKY {
                         self.ids[k] = id::WALL;

@@ -41,6 +41,7 @@ them again. They leak juice, not blood.
 - **Fire, water, ice, electricity**, and what they do to each other.
 - **Collision and weight** can be switched off for anything, and on again.
 - **Save whole scenes**, or keep a single contraption for later.
+- **[Places of your own](#build-a-place)**, painted and furnished right in the game.
 - **[Mods](#make-your-own)**, made inside the game or with a text editor. Three come along to learn
   from.
 - **Nothing but one small program.** Every picture, sound and tune is made by the code when it
@@ -75,14 +76,25 @@ Drop a seed and wait, or water it if you can't. A pumpkin seed grows a pumpkin, 
 turn into oaks to fell, a beanstalk that keeps going up, cactuses, sunflowers, glowing mushrooms, a
 bush that bears live pinecones, and the snapper, which bites.
 
-## Sixteen places
+## Twenty-four places
 
 ![All places at once](docs/places.png)
 
-A farmhouse without a front, a ship sawn in half, a foundry with a river of iron, a fair with a
-roller coaster, a ghost town, a cave full of crystals, a garden on the moon and more. The sixteenth
-is a different one every time: the **Wildlands** grow from a number or a word, and the same word
+A farmhouse without a front, a fair with a roller coaster, a haunted manor, a castle with a hatch in
+front of the throne, a temple that doesn't want visitors, a volcano, a space station, a house on the
+bottom of the sea, a skyscraper with thirty-two floors, a kitchen made for giants and more. The last
+one is different every time: the **Wildlands** grow from a number or a word, and the same word
 always grows the same land. Tell a friend yours.
+
+## Build a place
+
+![Somebody is moving in](docs/editor.png)
+
+Choose **Make a place**, begin with a meadow, a cave, a house or nothing at all, and you are in the
+middle of it with a brush in your hand. Paint ground and water, set down things and folk, hang up
+lamps and pictures, and choose the sky and the weather. **Try it out** lets time go on, and **M**
+gives you the brush back. There is nothing to type and nothing to save, and you can send your places
+to your friends.
 
 ## Make your own
 
@@ -165,7 +177,8 @@ It is the same on every system. Linux also needs a C compiler such as `gcc`, bec
 put programs together, but no development packages for the window or the sound. This should get you
 a program for other processors, too, such as the one in a Raspberry Pi, but nobody has tried that.
 
-Run the 338 tests with `cargo test`. They have passed on Windows, Linux and FreeBSD.
+Run the tests with `cargo test`, more than 350 of them. All pass on Windows. Version 0.3.0 has also
+passed the ones it had on Linux and FreeBSD.
 
 ## How fast it is
 

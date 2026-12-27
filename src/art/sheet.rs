@@ -118,12 +118,12 @@ fn views(dir: &str) -> std::io::Result<()> {
         let (x, y) = (8.0 + (i % 7) as f32 * 92.0, 20.0 + (i / 7) as f32 * 118.0);
         blocks.push(Block::poly(&[(x, y), (x + 60.0, y), (x + 84.0, y + 16.0), (x + 84.0, y + 92.0), (x, y + 92.0)], skin));
     }
-    let land = Terrain::build(v2(704.0, 384.0), &blocks, Default::default(), None);
+    let land = Terrain::build(v2(704.0, 640.0), &blocks, Default::default(), None);
     let back = scenery::patch(300.0);
     let mut v = View::default();
-    v.resize(652, 372);
+    v.resize(652, 612);
     v.render(&Scene { cam: V2::ZERO, back: &back, blobs: &[], land: &land, ops: &[], dots: &[], lights: &[], ambient: [1.0; 3], rooms: &[], sky: [1.0; 3], time: 0.0, hover: 0 });
-    png::save(&format!("{dir}/map_skins.png"), 652, 372, &v.out, 2)
+    png::save(&format!("{dir}/map_skins.png"), 652, 612, &v.out, 2)
 }
 
 /// Everything places are decorated with.
@@ -270,7 +270,122 @@ fn decorations(dir: &str) -> std::io::Result<()> {
         ("balloons", balloons(1)),
         ("carousel", carousel(200, 150)),
     ];
-    for (name, all) in [("decor1", a), ("decor2", b)] {
+    use super::{decor4::*, decor5::*};
+    let c: Vec<(&str, Sprite)> = vec![
+        ("stone 0", tombstone(0, 0)),
+        ("stone 1", tombstone(1, 1)),
+        ("stone 2", tombstone(2, 2)),
+        ("stone 3", tombstone(3, 0)),
+        ("crypt", crypt(170, 150)),
+        ("iron fence", iron_fence(120)),
+        ("gate", gate(190, "HOLLOW HILL")),
+        ("coffin", coffin(false)),
+        ("open", coffin(true)),
+        ("organ", organ(190, 180)),
+        ("chandelier", chandelier(150, 40)),
+        ("candles", candles()),
+        ("armour", armour()),
+        ("bat", bat(true)),
+        ("bat", bat(false)),
+        ("ghost", ghost(1)),
+        ("portrait", portrait(0)),
+        ("portrait", portrait(1)),
+        ("portrait", portrait(2)),
+        ("portrait", portrait(3)),
+        ("cauldron", cauldron(0x7ae05a)),
+        ("stained", stained(60, 130, 1)),
+        ("stained", stained(90, 150, 2)),
+        ("archway", archway(90, 120, &ASHLAR, 0x241c28)),
+        ("banner", banner(90, &CRIMSON, 0)),
+        ("banner", banner(90, &BLUE, 1)),
+        ("banner", banner(90, &GREEN, 2)),
+        ("throne", throne()),
+        ("trebuchet", trebuchet()),
+        ("portcullis", portcullis(90, 100)),
+        ("arms", arms(120, 0)),
+        ("shield", shield(&CRIMSON)),
+        ("cell", cell(150, 110)),
+        ("gibbet", gibbet(30)),
+        ("pillory", pillory()),
+        ("torch", wall_torch()),
+        ("campfire", campfire()),
+        ("feast", feast(220)),
+        ("palm", palm(180, 1)),
+        ("palm", palm(150, 4)),
+        ("thicket", thicket(160, 100, 1)),
+        ("stone head", stone_head(130)),
+        ("totem", totem(3)),
+        ("idol", idol()),
+        ("spikes", spikes(110, 34)),
+        ("parrot", parrot(true)),
+        ("parrot", parrot(false)),
+        ("leaf hut", leaf_hut(170, 130)),
+        ("vent", vent(60, 50, 1)),
+        ("drill", drill(230)),
+        ("helicopter", helicopter(&CRIMSON)),
+        ("seismograph", seismograph()),
+    ];
+    let d: Vec<(&str, Sprite)> = vec![
+        ("porthole", porthole(60)),
+        ("panorama", panorama(280, 90)),
+        ("solar wing", solar_wing(160, 60)),
+        ("space suit", space_suit(&ORANGE)),
+        ("sleep pod", sleep_pod(1)),
+        ("hydroponics", hydroponics(120, 1)),
+        ("rocket", rocket(230, &CRIMSON)),
+        ("satellite", satellite()),
+        ("ring", station_ring(260)),
+        ("airlock", airlock(&CRIMSON)),
+        ("nozzle", nozzle(70, 60, true)),
+        ("asteroid", asteroid(80, 1)),
+        ("asteroid", asteroid(44, 3)),
+        ("coral", coral(90, 90, &CORAL, 1)),
+        ("coral", coral(80, 70, &VIOLET, 2)),
+        ("coral", coral(100, 100, &STRAW, 5)),
+        ("brain", brain_coral(80, 44, &MAGENTA, 1)),
+        ("fan", sea_fan(110, 90, &PLUM, 1)),
+        ("fan", sea_fan(90, 100, &ORANGE, 4)),
+        ("kelp", kelp(180, 1)),
+        ("anemone", anemone(64, 40, &MAGENTA, 1)),
+        ("jelly", jelly(&AQUA, 1)),
+        ("jelly", jelly(&MAGENTA, 2)),
+        ("shark", shark()),
+        ("bones", whale_bones(330)),
+        ("submarine", submarine()),
+        ("clam", clam(&BLUE)),
+        ("amphora", amphora(0)),
+        ("amphora", amphora(1)),
+        ("starfish", starfish(&ORANGE)),
+        ("desk", desk(0)),
+        ("desk", desk(1)),
+        ("cooler", cooler()),
+        ("copier", copier()),
+        ("lift", lift_doors(33)),
+        ("loo", loo()),
+        ("pallet", pallet(1)),
+        ("window lift", window_lift(120, 40)),
+    ];
+    let e: Vec<(&str, Sprite)> = vec![
+        ("mug", mug(170, 170, &BLUE, "MUM")),
+        ("utensils", utensils(200, 330)),
+        ("spice", spice(110, 170, "PEPPER", &IRON)),
+        ("spice", spice(110, 170, "CHILI", &CRIMSON)),
+        ("kettle", kettle(260, 230, &TEAL)),
+        ("soup pot", soup_pot(330, 190, &CRIMSON)),
+        ("milk", carton(150, 300, &BLUE, "MILK")),
+        ("cereal", cereal(210, 320)),
+        ("loaf", loaf(230, 190)),
+        ("toaster", toaster(260, 170, &TEAL)),
+        ("egg", egg(76, 96, &TAN, true)),
+        ("butter", butter(180, 76)),
+        ("knife", knife(420, 60)),
+        ("clock", big_clock(230)),
+        ("cookbook", cookbook(170, 230, &CRIMSON, &["PIES", "AND", "SOUPS"])),
+        ("mouse hole", mouse_hole(90, 100)),
+        ("wine", wine(80, 280)),
+        ("pan", pan(130, 260, &IRON)),
+    ];
+    for (name, all) in [("decor1", a), ("decor2", b), ("decor3", c), ("decor4", d), ("decor5", e)] {
         let list: Vec<(String, Sprite)> = all.into_iter().map(|(n, s)| (n.to_string(), s)).collect();
         contact(&format!("{dir}/{name}.png"), 900, 2, &list)?;
     }

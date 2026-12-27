@@ -4,6 +4,9 @@ use super::workshop::guide;
 use super::*;
 use crate::game::catalog::items;
 
+/// The mod that new places go into.
+const PLACES: &str = "My Places";
+
 impl App {
     fn mod_no(&self, id: &str) -> Option<usize> {
         self.mods.iter().position(|m| m.id.eq_ignore_ascii_case(id))
@@ -31,20 +34,11 @@ impl App {
             Chore::Edit(id) => {
                 self.write_down();
                 let Some(i) = self.mod_no(&id) else { return };
-                if self.mods[i].home != Home::Mine {
-                    // The one in the player's folder wins over the other one of the same name.
-                    let m = &mut self.mods[i];
-                    (m.home, m.at, m.mine) = (Home::Mine, self.store.mods().map(|d| d.join(&m.id)), true);
-                    self.write_mod(i, None);
-                    self.say("This is a copy of your own. Throw it away to get the old one back".into(), false);
-                }
-                let id = self.mods[i].id.clone();
-                self.rack.which = id.clone();
-                if self.shop.as_ref().is_none_or(|s| s.id != id) {
-                    self.shop = Some(Box::new(Workshop::new(&id)));
-                }
+                self.work_on(i);
                 self.open(Page::Workshop);
             }
+            Chore::Found { name, kind, size, seed } => self.found(&name, &workshop::plot(kind, size, seed, &name)),
+            Chore::Build(key) => self.build(&key),
             Chore::Share(id) => {
                 self.write_down();
                 let Some(i) = self.mod_no(&id) else { return };
@@ -89,6 +83,108 @@ impl App {
             Chore::Try(kind, key) => self.try_out(kind, &key),
             Chore::Furnish => self.furnish(),
         }
+    }
+
+    /// Put this mod on the bench. What isn't the player's own gets copied first.
+    fn work_on(&mut self, i: usize) {
+        if self.mods[i].home != Home::Mine {
+            // The one in the player's folder wins over the other one of the same name.
+            let m = &mut self.mods[i];
+            (m.home, m.at, m.mine) = (Home::Mine, self.store.mods().map(|d| d.join(&m.id)), true);
+            self.write_mod(i, None);
+            self.say("This is a copy of your own. Throw it away to get the old one back".into(), false);
+        }
+        let id = self.mods[i].id.clone();
+        self.rack.which = id.clone();
+        if self.shop.as_ref().is_none_or(|s| s.id != id) {
+            self.shop = Some(Box::new(Workshop::new(&id)));
+        }
+    }
+
+    // ---- building places ----------------------------------------------------------------
+
+    /// A new place, in the mod with everything the player has built so far.
+    fn found(&mut self, name: &str, lines: &[String]) {
+        self.write_down();
+        let mine = |m: &Mod| m.home == Home::Mine && m.id == PLACES;
+        let i = self.mods.iter().position(mine).unwrap_or_else(|| {
+            let id = self.free_id(PLACES);
+            let mut m = Mod::new(&id, "name = My Places\nabout = Places I have built.\nversion = 1\n");
+            (m.at, m.mine) = (self.store.mods().map(|d| d.join(&id)), true);
+            self.mods.insert(0, m);
+            0
+        });
+        self.work_on(i);
+        let m = &mut self.mods[i];
+        m.on = true;
+        let Some(key) = self.shop.as_mut().map(|s| s.found(m, name, lines)) else { return };
+        let key = format!("{}/{key}", m.id);
+        if !self.write_mod(i, None) {
+            self.say("There is no folder to keep it in. It lasts until you quit".into(), true);
+        }
+        self.reload();
+        self.build(&key);
+    }
+
+    /// Off to the place with this key, with a trowel in hand.
+    fn build(&mut self, key: &str) {
+        self.write_down();
+        let spot = |m: &Mod| m.keys.iter().position(|k| *k == key);
+        let Some((i, n)) = self.mods.iter().enumerate().find_map(|(i, m)| Some((i, spot(m)?))) else { return };
+        self.work_on(i);
+        if let Some(shop) = &mut self.shop {
+            shop.site(&self.mods[i], n);
+        }
+        let Some(there) = maps::find(key) else { return };
+        if !self.title && self.play.map == there && self.wipe.is_none() {
+            self.play.relax();
+            self.play.menu = None;
+            self.ui.focus = 0;
+            self.pages = vec![Page::Builder];
+            self.ui.sounds.push(Sfx::Open);
+        } else {
+            self.answer(Ask::Go(Go::Build(there)));
+        }
+    }
+
+    /// Put the trowel down and see how the place works.
+    pub(super) fn try_place(&mut self) {
+        self.write_down();
+        let key = maps::places().get(self.play.map).map_or("", |p| p.key);
+        let hand = self.held();
+        self.play.relax();
+        self.swap();
+        let Some(there) = maps::find(key) else {
+            self.play = play::party();
+            (self.title, self.age) = (true, 0.0);
+            return self.say("That place is gone".into(), true);
+        };
+        // The world to build in only looked like it. This one is furnished, and moves.
+        self.play = {
+            let mut p = Play::visit(there, 1);
+            p.succeed(&self.play);
+            p
+        };
+        self.hold(hand);
+        self.unsaved = 0.0;
+        self.rules = false;
+    }
+
+    /// Take a place out of its mod. Its text can still be found later.
+    pub(super) fn scrap_place(&mut self, key: &str) {
+        self.write_down();
+        let spot = |m: &Mod| m.keys.iter().position(|k| *k == key);
+        let Some((i, n)) = self.mods.iter().enumerate().filter(|m| m.1.home == Home::Mine).find_map(|(i, m)| Some((i, spot(m)?))) else { return };
+        self.work_on(i);
+        let m = &mut self.mods[i];
+        let Some((name, text)) = self.shop.as_mut().and_then(|s| s.scrap(m, n)) else { return };
+        let name = store::file_name(&name);
+        let file = |n: &str| format!("thrown away/{n}.txt");
+        let name = std::iter::once(name.clone()).chain((2..1000).map(|i| format!("{name} {i}"))).find(|n| self.store.read(&file(n)).is_none()).unwrap_or(name);
+        self.store.write(&file(&name), text.as_bytes());
+        self.write_down();
+        self.reload();
+        self.say(format!("Its text lies in the folder \"thrown away\" now, as {name}.txt"), false);
     }
 
     /// Take something into the hand, in a place where one can try it.
@@ -153,7 +249,7 @@ impl App {
         let m = self.mods.remove(i);
         if self.shop.as_ref().is_some_and(|s| s.id == m.id) {
             self.shop = None;
-            self.pages.retain(|p| *p != Page::Workshop);
+            self.pages.retain(|p| !matches!(p, Page::Workshop | Page::Builder));
         }
         let file = m.at.as_ref().and_then(|p| p.file_name()?.to_str());
         let grave = file.and_then(|n| self.store.bury("mods", n));
@@ -273,7 +369,7 @@ impl App {
             (Some(i), Some(s)) => s.refresh(&self.mods[i]),
             _ => {
                 self.shop = None;
-                self.pages.retain(|p| *p != Page::Workshop);
+                self.pages.retain(|p| !matches!(p, Page::Workshop | Page::Builder));
             }
         }
     }
@@ -288,20 +384,10 @@ impl App {
 
         self.play.relax();
         self.play.menu = None;
-        let p = &self.play;
-        let hold = |k: &Option<Pick>| {
-            k.as_ref().map(|k| match k {
-                Pick::Item(i) => (true, items()[*i as usize].key.to_string()),
-                Pick::Clip(c) => (false, c.name.clone()),
-            })
-        };
-        let (pick, last) = (hold(&p.pick), hold(&p.last));
+        let hand = self.held();
         let world = (!self.title).then(|| self.play.g.save(self.play.map, self.play.at, self.play.half().y * 2.0));
         self.remember();
-        install(&mut self.mods);
-        self.rack.forget();
-        self.maps = postcards();
-        self.stall.keeps = keepsakes(&self.store, &self.mods, &self.stall.keeps);
+        self.swap();
         self.resume = self.store.read(LAST).is_some_and(|d| Game::peek(&d).is_some());
 
         let Some(world) = world else {
@@ -318,12 +404,35 @@ impl App {
         let lost = g.lost;
         let mut new = Play::with(g, map);
         new.succeed(&self.play);
-        let find = |k: Option<(bool, String)>| match k? {
+        self.play = new;
+        self.hold(hand);
+        self.missing(lost);
+    }
+
+    /// The mods as they are now, instead of those that were in the game. Worlds need to be put away
+    /// before, and taken out again after this.
+    fn swap(&mut self) {
+        install(&mut self.mods);
+        self.rack.forget();
+        self.maps = postcards();
+        self.stall.keeps = keepsakes(&self.store, &self.mods, &self.stall.keeps);
+    }
+
+    /// What the player has chosen, and had chosen before, by name. Numbers change with the mods.
+    fn held(&self) -> [Option<(bool, String)>; 2] {
+        [&self.play.pick, &self.play.last].map(|k| {
+            k.as_ref().map(|k| match k {
+                Pick::Item(i) => (true, items()[*i as usize].key.to_string()),
+                Pick::Clip(c) => (false, c.name.clone()),
+            })
+        })
+    }
+
+    fn hold(&mut self, hand: [Option<(bool, String)>; 2]) {
+        let [pick, last] = hand.map(|k| match k? {
             (true, key) => catalog::find(&key).map(Pick::Item),
             (false, name) => self.stall.keeps.iter().find(|c| c.name == name).map(|c| Pick::Clip(c.clone())),
-        };
-        (new.pick, new.last) = (find(pick), find(last));
-        self.play = new;
-        self.missing(lost);
+        });
+        (self.play.pick, self.play.last) = (pick, last);
     }
 }

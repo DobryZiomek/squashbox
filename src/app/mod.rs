@@ -10,6 +10,7 @@ pub mod logo;
 pub mod modlist;
 pub mod pages;
 pub mod play;
+pub mod plot;
 pub mod store;
 pub mod ui;
 pub mod workshop;
@@ -140,12 +141,18 @@ pub enum Chore {
     Take(String),
     /// Whatever stands around here belongs to this place from now on.
     Furnish,
+    /// Begin a new place: its name, what it starts out as, and which of its many faces it has.
+    Found { name: String, kind: usize, size: usize, seed: u32 },
+    /// Change the place with this key while standing in it.
+    Build(String),
 }
 
 /// Leaving for somewhere else.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Go {
     Map(usize),
+    /// The same, but to build there.
+    Build(usize),
     /// A place that is made up from this number.
     Wild(usize, u32),
     Scene(String),
@@ -213,6 +220,7 @@ pub struct App {
     near: Option<PathBuf>,
     rack: Rack,
     shop: Option<Box<Workshop>>,
+    plot: plot::Plot,
     /// The key of something to take into the hand after the curtain.
     hand: Option<String>,
     /// A folder the shell should show the player.
@@ -340,6 +348,7 @@ impl App {
             near: None,
             rack: Rack::default(),
             shop: None,
+            plot: plot::Plot::default(),
             hand: None,
             open: None,
         }
@@ -370,6 +379,22 @@ impl App {
     /// And with one of the examples.
     pub fn open_mod(&mut self, id: &str) {
         self.chore(Chore::Edit(id.into()));
+    }
+
+    /// Begin a new place, and build there. Also for scripts.
+    pub fn begin_place(&mut self, name: &str, kind: usize, size: usize, seed: u32) {
+        self.chore(Chore::Found { name: name.into(), kind, size, seed });
+    }
+
+    /// Take one of the tools for building.
+    pub fn aid(&mut self, a: workshop::Aid) {
+        if let Some(s) = &mut self.shop {
+            s.aid(a);
+        }
+    }
+
+    pub fn plot_mut(&mut self) -> &mut plot::Plot {
+        &mut self.plot
     }
 
     /// Show one corner of the Workshop, once it has had a moment to read the mod.
@@ -528,8 +553,11 @@ impl App {
         self.shortcuts(&mut asks);
         let busy = self.wipe.is_some();
         let covered = !self.pages.is_empty() || busy;
+        let building = self.building();
         self.ui.mute = covered;
-        if self.title {
+        if building {
+            // Whoever builds has other tools, and all of the window for them.
+        } else if self.title {
             // Nobody has to sit through the show: a click puts everything in its place, and counts.
             if self.ui.hit && !covered {
                 self.age = self.age.max(pages::READY);
@@ -554,6 +582,10 @@ impl App {
                 mods: &mut self.mods,
                 rack: &mut self.rack,
                 shop: &mut self.shop,
+                plot: &mut self.plot,
+                building,
+                play: &mut self.play,
+                scale: s as f32,
                 inp: &self.inp,
                 asks: &mut asks,
             };
@@ -628,8 +660,14 @@ impl App {
         }
         let typing = self.ui.focus != 0;
         // The Workshop has small windows of its own, and those go first.
-        let shop = self.shop.as_mut().filter(|_| self.pages.last() == Some(&Page::Workshop));
+        let shop = self.shop.as_mut().filter(|_| matches!(self.pages.last(), Some(Page::Workshop | Page::Builder)));
         if hit(Key::Esc) && shop.is_some_and(|s| s.shut(&mut self.ui)) {
+            return;
+        }
+        if hit(Key::Esc) && !typing && self.pages.last() == Some(&Page::Builder) {
+            if !self.shop.as_mut().is_some_and(|s| s.rest()) {
+                asks.push(Ask::Menu);
+            }
             return;
         }
         if hit(Key::Esc) && self.pages.last() == Some(&Page::Mods) && self.rack.shut() {
@@ -657,8 +695,8 @@ impl App {
         }
         if !typing && hit(Key::M) {
             match self.pages.last() {
-                Some(Page::Workshop | Page::Mods) => asks.push(Ask::Back),
-                None => asks.push(Ask::Open(if self.shop.is_some() { Page::Workshop } else { Page::Mods })),
+                Some(Page::Workshop | Page::Mods | Page::Builder) => asks.push(Ask::Back),
+                None => asks.push(self.back_to().map_or(Ask::Open(Page::Mods), |b| b.1)),
                 _ => {}
             }
         }
@@ -684,7 +722,27 @@ impl App {
         }
     }
 
+    /// Is somebody building the place we are in?
+    fn building(&self) -> bool {
+        self.pages.contains(&Page::Builder)
+    }
+
+    /// Where M leads to: the place one is trying out, or the mod one was working on. With nothing on
+    /// the bench, a place of one's own waits for its builder.
+    fn back_to(&self) -> Option<(&'static str, Ask)> {
+        let here = maps::places().get(self.play.map).map_or("", |p| p.key);
+        let build = match &self.shop {
+            Some(shop) => shop.place().is_some_and(|k| here.strip_prefix(shop.id.as_str()).and_then(|r| r.strip_prefix('/')) == Some(k)),
+            None => self.mods.iter().any(|m| m.home == Home::Mine && m.keys.contains(&here)),
+        };
+        if build && !self.title {
+            return Some(("Build", Ask::Mods(Chore::Build(here.into()))));
+        }
+        self.shop.as_ref().map(|_| ("Workshop", Ask::Open(Page::Workshop)))
+    }
+
     fn hud(&mut self, asks: &mut Vec<Ask>) {
+        let back = self.back_to();
         let ui = &mut self.ui;
         let covered = ui.mute;
         // The menu floats above everything else, so it gets the pointer first.
@@ -699,7 +757,7 @@ impl App {
             ui.mute = inside;
         }
         let right = self.stall.taken();
-        hud::signs(ui, &self.play, self.shop.is_some(), asks);
+        hud::signs(ui, &self.play, back, asks);
         if self.set.figures {
             hud::figures(ui, &self.play, self.fps, self.frame_us);
         }
@@ -724,7 +782,7 @@ impl App {
         }
         self.toasts.retain(|t| t.age < t.life());
         let ui = &mut self.ui;
-        let right = if self.title { 0 } else { self.stall.taken() };
+        let right = if self.title || self.pages.contains(&Page::Builder) { 0 } else { self.stall.taken() };
         let mut y = ui.c.h - 78;
         for t in self.toasts.iter().rev().take(3) {
             let a = (smooth(t.age * 8.0) * smooth((t.life() - t.age) * 4.0) * 255.0) as u32;
@@ -759,8 +817,10 @@ impl App {
             Ask::Open(p) => self.open(p),
             Ask::Menu => self.open(Page::Pause),
             Ask::Back => {
-                if self.pages.pop() == Some(Page::Workshop) {
-                    self.write_down();
+                match self.pages.pop() {
+                    Some(Page::Workshop) => self.write_down(),
+                    Some(Page::Builder) => self.try_place(),
+                    _ => {}
                 }
                 self.ui.focus = 0;
                 self.ui.sounds.push(Sfx::Close);
@@ -796,6 +856,7 @@ impl App {
                         }
                     }
                     Rubbish::Mod => self.scrap_mod(&name),
+                    Rubbish::Place => self.scrap_place(&name),
                 }
                 self.ui.sounds.push(Sfx::Erase);
             }
@@ -822,6 +883,10 @@ impl App {
         self.play.menu = None;
         self.ui.focus = 0;
         self.ui.sounds.push(Sfx::Open);
+        // What has been read by now would only be in the way.
+        for t in self.toasts.iter_mut().filter(|t| t.age > 0.0) {
+            t.age = t.age.max(t.life() - 0.25);
+        }
         if p == Page::Scenes {
             self.read_cards();
             self.scroll = 0;
@@ -831,6 +896,10 @@ impl App {
             self.scroll = 0;
         } else if p == Page::Workshop {
             self.pages.retain(|p| *p != Page::Workshop);
+        } else if p == Page::Plot {
+            self.plot.name.clear();
+            self.plot.seed = (now_us() as u64 % 99_991) as u32 + 1;
+            (self.ui.focus, self.ui.caret) = (plot::NAME, 0);
         }
         self.pages.push(p);
     }
@@ -941,7 +1010,17 @@ impl App {
     }
 
     pub fn travel(&mut self, g: Go) {
+        if self.building() {
+            // Everybody shall find the place the way it was left.
+            self.write_down();
+            self.reload();
+        }
         match g {
+            Go::Build(i) => {
+                self.remember();
+                self.enter(Play::visit(i, 1));
+                self.pages.push(Page::Builder);
+            }
             Go::Map(i) => {
                 self.remember();
                 self.enter(Play::visit(i, 1));
@@ -1066,6 +1145,9 @@ impl App {
     // ---- pointer ------------------------------------------------------------------------
 
     pub fn pointer(&self) -> Pointer {
+        if self.pages.last() == Some(&Page::Builder) && !self.ui.over {
+            return self.shop.as_ref().map_or(Pointer::Arrow, |s| s.pointer());
+        }
         if !self.pages.is_empty() || self.ui.over {
             return Pointer::Arrow;
         }

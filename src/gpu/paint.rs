@@ -350,7 +350,7 @@ impl Easel {
         let mut at = b.sky.len() as u32 * 4;
         let mut all: Vec<[u32; 4]> = Vec::new();
         for l in &b.layers {
-            let y = -(h / 2) - ((b.horizon - mid.y) * l.depth).round() as i32 - l.top;
+            let y = -(h / 2) - l.below(b.horizon, mid.y);
             let x = match l.once {
                 Some(across) => l.w / 2 - (w as f32 * across - (mid.x - 3000.0) * l.depth) as i32,
                 None => ((mid.x * l.depth + s.time * l.drift).floor() as i32 - w / 2).rem_euclid(l.w),

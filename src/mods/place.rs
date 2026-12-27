@@ -4,31 +4,33 @@ use super::item::{drawing, pair, shades, title_of, Sheet};
 use super::rules::{glow, no_sound, sound};
 use super::text::*;
 use super::{keep, Names};
-use crate::art::{decor, decor2, decor3, scenery, scenery2};
+use crate::art::{decor, decor2, decor3, decor4, decor5, scenery, scenery2, scenery3};
 use crate::audio::Sfx;
 use crate::game::maps::{Map, Place, Pool, Prop};
 use crate::game::places::room;
+use crate::game::places4;
 use crate::game::show::{Air, AirK, Beat, Lamp, Live, LiveK};
 use crate::gfx::backdrop::Backdrop;
-use crate::gfx::pix::{pal, Sprite};
+use crate::gfx::pix::{mix, pal, Mat, Pix, Sprite};
 use crate::gfx::terrain::{Skin, CHUNK};
 use crate::math::*;
 use crate::zip::Files;
-use std::collections::HashMap;
-use std::sync::{Arc, OnceLock};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub const FIELDS: &[(&str, &str, &str)] = &[
     ("name", "What it is called on its postcard.", "Banana Island"),
     ("about", "A sentence for the postcard.", "Mind the peel."),
     ("size", "How wide and how high it is, in pixels. A pumpkin is 64 tall. Drawn maps know their size by themselves.", "4096 2048"),
     ("start", "Where one is looking at first.", "2000 1500"),
-    ("sky", "What one sees in the distance: patch, shed, cellar, quarry, pond, moon, city, works, bunker, cavern, farmland, mesas, summits, sea or fairground.", "sea"),
+    ("sky", "What one sees in the distance: patch, shed, cellar, quarry, pond, moon, city, works, bunker, cavern, farmland, mesas, summits, sea, fairground, haunted, kingdom, jungle, volcano, orbit, reef, skyline or kitchen.", "sea"),
     ("horizon", "How far from the top the sky meets the land.", "1500"),
     ("gravity", "The moon has 17%.", "100%"),
     ("light", "How bright it is, and in which colour.", "80% light blue"),
     ("sound", "What one hears all the time: Wind, Birds, Cave, Room, City, Sea and so on.", "Birds"),
     ("echo", "How much it echoes.", "30%"),
     ("temperature", "In degrees. Water freezes below -4.", "20"),
+    ("clear water", "How far one can see under water. 100% is a pond, 300% is a tropical sea.", "250%"),
     ("weather", "snow, rain, leaves, dust, fireflies or embers, how much of it, and how strong the wind is.", "snow 40% 20"),
     ("walls", "What closes it off at both ends, or none.", "rock"),
     ("ground", "Solid ground: its corners from left to right, and what it is made of. All below is filled.", "0 1500, 900 1450, 2000 1500 soil"),
@@ -66,10 +68,18 @@ pub const SKIES: &[Sky] = &[
     ("summits", scenery2::summits, [0.9, 0.95, 1.0], Sfx::Wind, 0.15),
     ("sea", scenery2::sea, [0.92, 0.96, 1.0], Sfx::Sea, 0.05),
     ("fairground", scenery2::fairground, [0.7, 0.62, 0.8], Sfx::City, 0.05),
+    ("haunted", scenery3::haunted, [0.56, 0.6, 0.82], Sfx::Dusk, 0.22),
+    ("kingdom", scenery3::kingdom, [1.0, 0.98, 0.95], Sfx::Birds, 0.1),
+    ("jungle", scenery3::jungle, [0.94, 1.0, 0.88], Sfx::Birds, 0.14),
+    ("volcano", scenery3::volcano, [0.8, 0.6, 0.56], Sfx::Furnace, 0.18),
+    ("orbit", scenery3::orbit, [0.78, 0.8, 0.94], Sfx::Space, 0.3),
+    ("reef", scenery3::reef, [1.0, 1.0, 1.0], Sfx::Under, 0.35),
+    ("skyline", scenery3::skyline, [1.0, 0.97, 0.93], Sfx::Wind, 0.12),
+    ("kitchen", scenery3::kitchen, [1.0, 0.95, 0.87], Sfx::Room, 0.24),
 ];
 
 /// What one may call them as well.
-const OTHER_SKIES: [(&str, &str); 14] = [
+const OTHER_SKIES: [(&str, &str); 22] = [
     ("night evening dusk autumn pumpkins", "patch"),
     ("grid room indoors", "shed"),
     ("dungeon underground", "cellar"),
@@ -84,6 +94,14 @@ const OTHER_SKIES: [(&str, &str); 14] = [
     ("snow winter mountains ice frost", "summits"),
     ("ocean harbour harbor beach water", "sea"),
     ("fair carnival circus", "fairground"),
+    ("graveyard cemetery manor spooky halloween", "haunted"),
+    ("castle knights medieval kingdoms", "kingdom"),
+    ("temple rainforest tropics", "jungle"),
+    ("lava eruption hell", "volcano"),
+    ("earth station planet", "orbit"),
+    ("underwater seafloor coral", "reef"),
+    ("skyscraper skyscrapers tower rooftops", "skyline"),
+    ("wallpaper home house", "kitchen"),
 ];
 
 type Art = fn(i32) -> Sprite;
@@ -214,13 +232,278 @@ pub const DECOR: &[(&str, Art)] = &[
     ("brazier", |_| decor::brazier()),
     ("rat", |_| decor::rat()),
     ("stock", |n| decor::stock(80, 76, n)),
+    ("tombstone", |n| decor4::tombstone(n % 4, n)),
+    ("crypt", |_| decor4::crypt(200, 150)),
+    ("iron fence", |_| decor4::iron_fence(160)),
+    ("iron gate", |_| decor4::gate(150, "")),
+    ("coffin", |n| decor4::coffin(n % 2 == 1)),
+    ("ghost", decor4::ghost),
+    ("bat", |n| decor4::bat(n % 2 == 0)),
+    ("candles", |_| decor4::candles()),
+    ("chandelier", |_| decor4::chandelier(110, 30)),
+    ("portrait", decor4::portrait),
+    ("organ", |_| decor4::organ(180, 180)),
+    ("cauldron", |n| decor4::cauldron([0x7ae04a, 0xc06af0, 0x4ac8e0][n as usize % 3])),
+    ("armour", |_| decor4::armour()),
+    ("stained glass", |n| decor4::stained(56, 110, n)),
+    ("archway", |_| decor4::archway(110, 130, &decor4::ASHLAR, 0x17131e)),
+    ("banner", |n| decor4::banner(110, [&pal::CRIMSON, &pal::BLUE, &pal::GREEN, &pal::PLUM][n as usize % 4], n % 3)),
+    ("throne", |_| decor4::throne()),
+    ("portcullis", |_| decor4::portcullis(90, 110)),
+    ("weapon rack", |n| decor4::arms(90, n)),
+    ("shield", |n| decor4::shield([&pal::CRIMSON, &pal::BLUE, &pal::GREEN][n as usize % 3])),
+    ("feast", |_| decor4::feast(220)),
+    ("cell", |_| decor4::cell(100, 110)),
+    ("gibbet", |_| decor4::gibbet(40)),
+    ("pillory", |_| decor4::pillory()),
+    ("wall torch", |_| decor4::wall_torch()),
+    ("campfire", |_| decor4::campfire()),
+    ("trebuchet", |_| decor4::trebuchet()),
+    ("palm", |n| decor4::palm(160 + n % 70, n)),
+    ("thicket", |n| decor4::thicket(120, 56, n)),
+    ("parrot", |n| decor4::parrot(n % 2 == 0)),
+    ("stone head", |_| decor4::stone_head(170)),
+    ("totem", |n| decor4::totem(2 + n % 3)),
+    ("idol", |_| decor4::idol()),
+    ("spikes", |_| decor4::spikes(96, 30)),
+    ("leaf hut", |_| decor4::leaf_hut(130, 110)),
+    ("vent", |n| decor4::vent(60, 64, n)),
+    ("drill", |_| decor4::drill(200)),
+    ("helicopter", |n| decor4::helicopter([&pal::CRIMSON, &pal::TEAL, &pal::STRAW][n as usize % 3])),
+    ("seismograph", |_| decor4::seismograph()),
+    ("porthole", |_| decor5::porthole(52)),
+    ("wide window", |_| decor5::panorama(230, 66)),
+    ("airlock", |n| decor5::airlock([&pal::ORANGE, &pal::CRIMSON, &pal::TEAL][n as usize % 3])),
+    ("space suit", |n| decor5::space_suit([&decor::WHITEWASH, &pal::ORANGE][n as usize % 2])),
+    ("sleep pod", decor5::sleep_pod),
+    ("hydroponics", |n| decor5::hydroponics(140, n)),
+    ("solar wing", |_| decor5::solar_wing(220, 96)),
+    ("nozzle", |_| decor5::nozzle(90, 80, false)),
+    ("rocket", |n| decor5::rocket(300, [&pal::CRIMSON, &pal::BLUE, &pal::ORANGE][n as usize % 3])),
+    ("satellite", |_| decor5::satellite()),
+    ("ring station", |_| decor5::station_ring(230)),
+    ("asteroid", |n| decor5::asteroid(50 + n % 50, n)),
+    ("coral", |n| decor5::coral(90, 80, SEA[n as usize % 5], n)),
+    ("brain coral", |n| decor5::brain_coral(74, 48, SEA[n as usize % 5], n)),
+    ("sea fan", |n| decor5::sea_fan(78, 84, SEA[n as usize % 5], n)),
+    ("anemone", |n| decor5::anemone(56, 42, SEA[n as usize % 5], n)),
+    ("kelp", |n| decor5::kelp(150 + n % 110, n)),
+    ("starfish", |n| decor5::starfish(SEA[n as usize % 5])),
+    ("clam", |n| decor5::clam(SEA[n as usize % 5])),
+    ("jellyfish", |n| decor5::jelly(SEA[n as usize % 5], n)),
+    ("shark", |_| decor5::shark()),
+    ("whale bones", |_| decor5::whale_bones(340)),
+    ("amphora", decor5::amphora),
+    ("submarine", |_| decor5::submarine()),
+    ("desk", decor5::desk),
+    ("water cooler", |_| decor5::cooler()),
+    ("copier", |_| decor5::copier()),
+    ("lift", |n| decor5::lift_doors(n % 20)),
+    ("portable loo", |_| decor5::loo()),
+    ("pallet", decor5::pallet),
+    ("window lift", |_| decor5::window_lift(130, 120)),
+    ("blimp", |_| places4::blimp()),
+    ("cat", |_| places4::cat()),
+    ("mouse hole", |_| decor5::mouse_hole(46, 52)),
+    ("flower pot", |_| places4::flower_pot(150, 130)),
+    ("big clock", |_| decor5::big_clock(240)),
+    ("cookbook", |n| decor5::cookbook(150, 210, [&pal::CRIMSON, &pal::TEAL, &pal::PLUM][n as usize % 3], &[["SOUP", "FOR", "ALL"], ["PIE", "AND", "WHY"], ["RAW", "BUT", "OK"]][n as usize % 3])),
+    ("utensils", |_| decor5::utensils(170, 390)),
+    ("knife", |_| decor5::knife(250, 26)),
+    ("pan", |n| decor5::pan(110, 236, [&pal::IRON, &pal::BRASS][n as usize % 2])),
+    ("kettle", |n| decor5::kettle(210, 230, [&pal::TEAL, &pal::CRIMSON][n as usize % 2])),
+    ("soup pot", |n| decor5::soup_pot(300, 230, [&pal::CRIMSON, &pal::BLUE][n as usize % 2])),
+    ("toaster", |n| decor5::toaster(230, 170, [&pal::CRIMSON, &pal::TEAL][n as usize % 2])),
+    ("mug", |n| decor5::mug(280, 190, [&pal::TEAL, &pal::CRIMSON, &pal::BLUE][n as usize % 3], ["MONDAY", "HOT", "MINE"][n as usize % 3])),
+    ("cereal", |_| decor5::cereal(250, 370)),
+    ("milk carton", |_| decor5::carton(130, 310, &pal::BLUE, "MILK")),
+    ("loaf", |_| decor5::loaf(280, 200)),
+    ("butter", |_| decor5::butter(170, 84)),
+    ("egg", |n| decor5::egg(76, 100, &decor::SAND, n % 2 == 0)),
+    ("cream cake", |_| places4::cream_cake(300, 210)),
+    ("wine bottle", |_| decor5::wine(100, 330)),
+    ("spice jar", |n| decor5::spice(96, 140, ["SALT", "CHILI", "MOSS", "DUST"][n as usize % 4], [&decor::WHITEWASH, &pal::CRIMSON, &pal::GREEN, &pal::TAN][n as usize % 4])),
 ];
+
+/// Whatever grows in the sea is colourful.
+const SEA: [&[u32; 5]; 5] = [&decor5::CORAL, &decor2::VIOLET, &pal::BRASS, &decor2::AQUA, &pal::ORANGE];
 
 /// What one of them looks like. Painted when somebody wants to see it, and only once.
 pub fn decor_pic(k: usize) -> &'static Arc<Sprite> {
     static ALL: OnceLock<Vec<OnceLock<Arc<Sprite>>>> = OnceLock::new();
     ALL.get_or_init(|| DECOR.iter().map(|_| OnceLock::new()).collect())[k].get_or_init(|| Arc::new(DECOR[k].1(0)))
 }
+
+/// A piece of a wall in the back, by what one writes behind its numbers: `bricks brown`.
+pub fn wall_pic(value: &str) -> Option<Arc<Sprite>> {
+    static ALL: Mutex<BTreeMap<String, Option<Arc<Sprite>>>> = Mutex::new(BTreeMap::new());
+    let mut all = ALL.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(p) = all.get(value) {
+        return p.clone();
+    }
+    let p = wall(&mut Words::of(value)).ok().map(|(coat, _)| {
+        let mut s = Sprite::new(16, 16);
+        for y in 0..16 {
+            for x in 0..16 {
+                s.put(x, y, mix(coat(x + 36, y + 36) & 0xff_ffff, 0xffffff, 0.12).max(1), Mat::Wood);
+            }
+        }
+        Arc::new(s)
+    });
+    all.insert(value.to_string(), p.clone());
+    p
+}
+
+/// A small picture of steam, a flame and so on.
+pub fn air_pic(key: &str) -> Option<&'static Arc<Sprite>> {
+    static ALL: OnceLock<Vec<Arc<Sprite>>> = OnceLock::new();
+    let i = AIRS.iter().position(|a| a.0 == key)?;
+    let paint = |a: &(&str, &[(char, u32)], [&str; 14])| Arc::new(Pix::new(14, 14, Mat::Wood).art(0, 0, a.1, &a.2).done());
+    ALL.get_or_init(|| AIRS.iter().map(paint).collect()).get(i)
+}
+
+const AIRS: [(&str, &[(char, u32)], [&str; 14]); 7] = [
+    (
+        "steam",
+        &[('w', 0xf4f4fa), ('g', 0xc4c4d2), ('d', 0x9494aa)],
+        [
+            "....d.....d...",
+            "...d..d....d..",
+            "...g...d...g..",
+            "....g..g..g...",
+            ".....g.g..g...",
+            ".....g..g..g..",
+            "....g...g...g.",
+            "...w...g....g.",
+            "...w...w...w..",
+            "....w...w.w...",
+            ".....w..w.w...",
+            ".....w..w..w..",
+            "....w..w...w..",
+            "..............",
+        ],
+    ),
+    (
+        "smoke",
+        &[('d', 0x4c4758), ('g', 0x7c768a), ('w', 0xa49eb2)],
+        [
+            "......dddd....",
+            ".....dggggd...",
+            "....dggwggd...",
+            "....dgggggd...",
+            "..ddddgggd....",
+            ".dggggdddd....",
+            ".dgwggggd.....",
+            ".dggggggd.....",
+            "..dggggdddd...",
+            "...ddddggggd..",
+            ".....dgwgggd..",
+            ".....dgggggd..",
+            "......ddddd...",
+            "..............",
+        ],
+    ),
+    (
+        "sparks",
+        &[('y', 0xffe678), ('o', 0xff9e32), ('r', 0xe06426)],
+        [
+            "......y.......",
+            "......o....y..",
+            "..y..yoy..yoy.",
+            ".yoy..o....y..",
+            "..y...y.......",
+            ".......r......",
+            "....r.....o...",
+            "..o...y.......",
+            ".....yoy...r..",
+            "...r..y.......",
+            "..........y...",
+            ".y...r...yoy..",
+            "yoy.......y...",
+            ".y............",
+        ],
+    ),
+    (
+        "drips",
+        &[('b', 0x5aa4e4), ('l', 0xc4e4ff), ('d', 0x3f78b8)],
+        [
+            "dddddddddddddd",
+            ".bb.....b.....",
+            ".bb.....b...b.",
+            "..b...........",
+            "..............",
+            "....b.........",
+            "...bbb........",
+            "...lbb.....b..",
+            "...bbb....bbb.",
+            "....b.....lbb.",
+            "..........bbb.",
+            ".......b...b..",
+            "......lbb.....",
+            ".......b......",
+        ],
+    ),
+    (
+        "bubbles",
+        &[('b', 0x9cd4f2), ('l', 0xffffff)],
+        [
+            ".........bbb..",
+            "........b...b.",
+            "........b.l.b.",
+            "..bb....b...b.",
+            ".b..b....bbb..",
+            ".b..b.........",
+            "..bb....bb....",
+            ".......b..b...",
+            "....bb.b..b...",
+            "...b..b.bb....",
+            "...b.l.b......",
+            "...b...b.bb...",
+            "....bbb..bb...",
+            "..............",
+        ],
+    ),
+    (
+        "flame",
+        &[('r', 0xd84c1e), ('o', 0xff8c2a), ('y', 0xffda5c), ('w', 0xfff4c4)],
+        [
+            "......r.......",
+            ".....rr.......",
+            ".....ror...r..",
+            "....roor..rr..",
+            "....roorr.ror.",
+            "...roooorroor.",
+            "..r.oyyoooor..",
+            "..rooyyyyoor..",
+            ".rooyywyyoor..",
+            ".rooywwwyyor..",
+            ".rooywwwwyor..",
+            "..roywwwwyor..",
+            "...rooyyyor...",
+            "....rrrrrr....",
+        ],
+    ),
+    (
+        "waterfall",
+        &[('b', 0x4c9ae0), ('l', 0xacdafc), ('w', 0xf4fbff), ('d', 0x2f70b4)],
+        [
+            "..bblbbdblbb..",
+            "..bblbbdblbb..",
+            "..dblbbbblbd..",
+            "..dblbbbblbd..",
+            "..bbbbldbbbb..",
+            "..bbbbldbbbb..",
+            "..blbbbdbblb..",
+            "..blbbbbbblb..",
+            "..blbdbbbbbb..",
+            "..bbbdblbbbb..",
+            ".wbbbbblbbbbw.",
+            "wlwwbwblwbwwlw",
+            "lwwlwwwwwlwwwl",
+            ".lwwwlwwlwwwl.",
+        ],
+    ),
+];
 
 /// What letters of a drawn map stand for if nobody says anything else.
 pub const USUAL: [(char, &str); 12] = [
@@ -269,6 +552,12 @@ pub fn skin(s: &str) -> Option<Skin> {
         "yellow box" => "boxyellow",
         "autumn grass" => "autumn",
         "crystals" => "crystal",
+        "castle" => "ashlar",
+        "ruins" | "temple" => "ruin",
+        "coral" => "reef",
+        "panels" => "panel",
+        "rug" => "carpet",
+        "embers" => "ember",
         other => other,
     };
     Skin::ALL.into_iter().find(|k| k.name() == s)
@@ -740,11 +1029,15 @@ pub fn read(s: &Section, key: &'static str, names: &Names, files: &Files, notes:
         y += 4.0;
     }
     m.start = start.unwrap_or(v2(x, (foot - 90.0).max(90.0)));
-    m.horizon = sh.num("horizon", 0.0, 1e5).map_or(if foot < bounds.y { foot } else { bounds.y * 0.75 }, |h| h.min(bounds.y));
+    let far = if foot < bounds.y { foot } else { bounds.y * 0.75 };
+    // Seen from below, the sky begins where the water ends.
+    let far = if sky.0 == "reef" { m.pools.iter().map(|p| p.top).fold(far, f32::min) } else { far };
+    m.horizon = sh.num("horizon", 0.0, 1e5).map_or(far, |h| h.min(bounds.y));
     m.card = Some(v2(m.start.x, (foot.min(bounds.y - 1.0) - 90.0).max(90.0)));
     m.gravity = sh.share("gravity", 5.0).unwrap_or(1.0);
     m.room = sh.share("echo", 1.0).unwrap_or(m.room);
     m.temp = sh.num("temperature", -150.0, 400.0).unwrap_or(20.0);
+    m.clear = sh.share("clear water", 5.0).unwrap_or(1.0).max(0.2);
     if let Some(set) = s.set("light") {
         let mut w = Words::of(&set.value);
         let k = w.number().map_or(1.0, |x| (if x > 3.0 || set.value.contains('%') { x / 100.0 } else { x }).clamp(0.02, 1.4));
@@ -854,10 +1147,17 @@ fn decorate(m: &mut Map, k: usize, p: V2, front: bool) {
         "lit window" | "shop" => Some((v2(0.0, -24.0), 110.0, Beat::Steady)),
         "furnace" => Some((v2(0.0, -40.0), 200.0, Beat::Pulse(3.0))),
         "jack" => Some((v2(0.0, -14.0), 80.0, Beat::Flicker)),
+        "chandelier" => Some((v2(0.0, -38.0), 240.0, Beat::Flicker)),
+        "candles" => Some((v2(0.0, -42.0), 110.0, Beat::Flicker)),
+        "wall torch" => Some((v2(0.0, -27.0), 180.0, Beat::Flicker)),
+        "campfire" => Some((v2(0.0, -16.0), 210.0, Beat::Flicker)),
+        "cauldron" => Some((v2(0.0, -10.0), 120.0, Beat::Flicker)),
+        "idol" => Some((v2(0.0, -50.0), 120.0, Beat::Pulse(3.0))),
+        "hydroponics" => Some((v2(0.0, -56.0), 150.0, Beat::Steady)),
         _ => None,
     };
     if let Some((d, r, beat)) = light {
-        m.lamps.push(Lamp { p: p + d, r, c: [0.85, 0.62, 0.36], beat });
+        m.lamps.push(Lamp { p: p + d, r, c: if name == "hydroponics" { [0.5, 0.24, 0.56] } else { [0.85, 0.62, 0.36] }, beat });
     }
 }
 
@@ -865,7 +1165,7 @@ type Coat = Box<dyn Fn(i32, i32) -> u32 + Send + Sync>;
 
 /// `bricks brown 60%`: how a wall in the back is painted, and how bright the room is.
 fn wall(w: &mut Words) -> Result<(Coat, [f32; 3]), String> {
-    const ALL: [&str; 13] = ["bricks", "boards", "planks", "paper", "dots", "flowers", "diamonds", "tiles", "plaster", "plates", "wavy", "rough", "plain"];
+    const ALL: [&str; 16] = ["bricks", "boards", "planks", "paper", "dots", "flowers", "diamonds", "tiles", "plaster", "plates", "wavy", "rough", "stones", "glyphs", "panels", "plain"];
     let word = w.peek().to_lowercase();
     let Some(k) = ALL.iter().position(|p| *p == word || p.trim_end_matches('s') == word) else {
         return Err(format!("There is no pattern called \"{word}\"{}", did_you_mean(&word, ALL)));
@@ -877,6 +1177,9 @@ fn wall(w: &mut Words) -> Result<(Coat, [f32; 3]), String> {
         1 | 2 => 0x946340,
         9 | 10 => 0x6d7489,
         11 => 0x716f79,
+        12 => 0xa89e90,
+        13 => 0x969470,
+        14 => 0xa8b2c4,
         _ => 0xd8d6d8,
     }));
     let light = w.number().map_or(0.8, |x| (if x > 3.0 { x / 100.0 } else { x }).clamp(0.02, 1.4));
@@ -894,6 +1197,9 @@ fn wall(w: &mut Words) -> Result<(Coat, [f32; 3]), String> {
         9 => Box::new(move |x, y| decor::plates(x, y, &r, 0.62)),
         10 => Box::new(move |x, y| decor::wavy(x, y, &r, 0.62)),
         11 => Box::new(move |x, y| decor::rough(x, y, &r, 0.52)),
+        12 => Box::new(move |x, y| decor4::ashlar(x, y, &r, 0.6)),
+        13 => Box::new(move |x, y| decor4::glyphs(x, y, &r, 0.6)),
+        14 => Box::new(move |x, y| decor4::panels(x, y, &r, 0.66)),
         _ => Box::new(move |x, y| decor::paper(x, y, &r, 4, 0.72)),
     };
     Ok((coat, light))

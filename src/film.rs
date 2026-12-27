@@ -3,7 +3,7 @@
 
 use crate::app::pages::Page;
 use crate::app::store::Store;
-use crate::app::workshop::Tab;
+use crate::app::workshop::{Aid, Tab, GROUNDS};
 use crate::app::{pointer_art, App, Button, Go, Key};
 use crate::game::catalog::*;
 use crate::game::draw::{Frame, Painter};
@@ -14,6 +14,7 @@ use crate::gfx::png;
 use crate::gfx::view::View;
 use crate::math::*;
 use crate::phys::NONE;
+use std::sync::OnceLock;
 
 pub struct Film {
     pub g: Game,
@@ -127,6 +128,8 @@ pub const SCENES: &[Scene] = &[
     ("ropes", ropes),
     ("harm", harm),
     ("maps", all_maps),
+    ("cards", all_cards),
+    ("editor", |p| grid(p, 1, &[pic_editor()], 1)),
     ("liquids", liquids),
     ("pours", pours),
     ("brews", brews),
@@ -140,15 +143,18 @@ pub const SCENES: &[Scene] = &[
     ("mods", ui_mods),
     ("shop", ui_shop),
     ("modplay", ui_modplay),
+    ("grounds", ui_grounds),
+    ("build", ui_build),
 ];
 
 /// A whole place in broad strips from left to right: `place:KEY`, or `place:KEY:NUMBER:UP:HIGH` with
-/// how far above the ground to begin and how much to show.
+/// how far above the ground to begin and how much to show. With `:BY` after that, all of it in one
+/// picture that is so many times smaller.
 fn survey(dir: &str, what: &str) {
     let mut words = what.split(':').skip(1);
     let key = words.next().unwrap_or("patch");
     let mut num = |other: i32| words.next().and_then(|w| w.parse().ok()).unwrap_or(other);
-    let (number, up, high) = (num(1), num(470), num(760));
+    let (number, up, high, by) = (num(1), num(470), num(760), num(1));
     let i = maps::find(key).unwrap_or_else(|| panic!("no place called {key}"));
     let m = maps::map_no(i, number as u32);
     let start = std::time::Instant::now();
@@ -159,10 +165,24 @@ fn survey(dir: &str, what: &str) {
     f.run(4.0);
     let n = (wide + 1535) / 1536;
     let high = high.min(f.g.map.bounds.y as i32);
+    let (w, h) = (wide / by, high / by);
+    let mut all = vec![0u32; (w * h) as usize];
     for k in 0..n {
         f.at = v2(k as f32 * 1536.0 + 768.0, f.floor - up as f32 + high as f32 * 0.5);
         let s = f.shoot(1536.min(wide), high);
+        if by > 1 {
+            // The last one can't go on beyond the end of the world, so it begins earlier.
+            let (s, x) = (s.shrink(by), (k * 1536).min(wide - 1536.min(wide)) / by);
+            for y in 0..h.min(s.h) {
+                let n = s.w.min(w - x) as usize;
+                all[(y * w + x) as usize..][..n].copy_from_slice(&s.px[(y * s.w) as usize..][..n]);
+            }
+            continue;
+        }
         png::save(&format!("{dir}/{}_{k}.png", key.rsplit('/').next().unwrap_or(key)), s.w as usize, s.h as usize, &s.px, 1).expect("could not write the picture");
+    }
+    if by > 1 {
+        png::save(&format!("{dir}/{}_all.png", key.rsplit('/').next().unwrap_or(key)), w as usize, h as usize, &all, 1).expect("could not write the picture");
     }
 }
 
@@ -373,13 +393,14 @@ impl Stage {
 
 /// The pictures in the README, made by the game itself so they never go stale.
 pub fn pictures(dir: &str) {
-    let list: [(&str, fn() -> Still); 9] = [
+    let list: [(&str, fn() -> Still); 10] = [
         ("title", pic_title),
         ("mayhem", pic_mayhem),
         ("liquids", pic_liquids),
         ("machine", pic_machine),
         ("garden", pic_garden),
         ("places", pic_places),
+        ("editor", pic_editor),
         ("workshop", pic_workshop),
         ("pond", pic_pond),
         ("moon", pic_moon),
@@ -524,7 +545,7 @@ fn pic_garden() -> Still {
 /// All places there are, at half their size.
 fn pic_places() -> Still {
     // Where to look, how far above the ground, and who is there.
-    const VIEWS: [(&str, f32, f32, &str, f32, f32); 16] = [
+    const VIEWS: [(&str, f32, f32, &str, f32, f32); 24] = [
         ("patch", 3800.0, 120.0, "pumpkin", -90.0, 1.0),
         ("shed", 2540.0, 150.0, "dummy", 0.0, 1.0),
         ("cellar", 1800.0, 230.0, "calabash", 60.0, 255.0),
@@ -540,6 +561,14 @@ fn pic_places() -> Still {
         ("frost", 5210.0, 120.0, "butternut", -240.0, 1.0),
         ("harbour", 3230.0, 110.0, "melon", -70.0, 68.0),
         ("fair", 2420.0, 150.0, "pumpkin", 140.0, 1.0),
+        ("manor", 2760.0, 150.0, "cuke", 60.0, 1.0),
+        ("castle", 3330.0, 140.0, "butternut", 30.0, 1.0),
+        ("temple", 3430.0, 130.0, "calabash", -90.0, 1.0),
+        ("volcano", 3110.0, 50.0, "luffa", 100.0, 7.0),
+        ("orbit", 1010.0, 360.0, "melon", 60.0, 261.0),
+        ("reef", 3760.0, -1130.0, "luffa", 40.0, -1229.0),
+        ("highrise", 2570.0, 4470.0, "butternut", -84.0, 4393.0),
+        ("kitchen", 1660.0, 1010.0, "pumpkin", -176.0, 901.0),
         ("wild", 3350.0, 240.0, "cuke", -60.0, 342.0),
     ];
     let out: Vec<std::sync::OnceLock<Still>> = VIEWS.iter().map(|_| Default::default()).collect();
@@ -549,6 +578,12 @@ fn pic_places() -> Still {
         f.g.furnish();
         f.at.x = x;
         f.put(who, from, high, false);
+        if key == "highrise" {
+            // Lunch.
+            for (k, x) in [("pumpkin", -22.0), ("cuke", 34.0), ("calabash", 86.0)] {
+                f.put(k, x, high, x > 0.0);
+            }
+        }
         f.at.y = f.floor - up;
         f.run(3.0);
         let _ = out[i].set(f.shoot(640, 360).shrink(2));
@@ -561,6 +596,37 @@ fn pic_places() -> Still {
         *c = step(16) | step(8) | step(0);
     }
     s
+}
+
+/// Somebody is moving in.
+fn pic_editor() -> Still {
+    let mut s = Stage::modded(SW, SH);
+    s.app.set.learnt = 99;
+    s.run(0.8);
+    s.app.begin_place("Home Sweet Home", 4, 1, 7);
+    s.run(7.0);
+    s.point(300, 180);
+    s.app.wheel(-3);
+    s.run(1.0);
+    // Where to click, in the pixels of the interface.
+    let mut put = |aid: Aid, shelf: usize, what: &str, x: i32, y: i32| {
+        s.app.show_list(&format!("take {shelf} {what}"));
+        s.app.aid(aid);
+        s.point(x, y);
+        s.click(Button::Left);
+        s.run(0.1);
+    };
+    for (what, x, y) in [("window", 320, 70), ("bed", 150, 100), ("portrait", 118, 62), ("wardrobe", 380, 100), ("bookcase", 104, 215), ("fireplace", 262, 215), ("painting", 206, 172), ("window", 330, 172), ("clock", 262, 172), ("barrel rack", 160, 325), ("preserves", 264, 325)] {
+        put(Aid::Decor, 2, what, x, y);
+    }
+    for (what, x, y) in [("pumpkin", 222, 215), ("melon", 352, 215), ("jar", 372, 200), ("cuke", 300, 100), ("barrel", 210, 325)] {
+        put(Aid::Thing, 1, what, x, y);
+    }
+    s.app.show_list("take 2 standing clock");
+    s.app.aid(Aid::Decor);
+    s.point(470, 214);
+    s.run(0.3);
+    s.still()
 }
 
 fn pic_workshop() -> Still {
@@ -680,8 +746,8 @@ fn ui_places(path: &str) {
     s.point(200, 150);
     s.run(1.0);
     out.push(s.still());
-    for _ in 0..2 {
-        s.app.wheel(-3);
+    for down in [3, 6, 4, 4] {
+        s.app.wheel(-down);
         s.run(0.6);
         out.push(s.still());
     }
@@ -733,6 +799,111 @@ fn ui_shop(path: &str) {
         out.push(s.still().half());
         grid(&path.replace(".png", &format!("_{name}.png")), 2, &out, 1);
     }
+}
+
+/// Everything a new place can start out as.
+fn ui_grounds(path: &str) {
+    let mut s = Stage::modded(SW, SH);
+    s.app.set.learnt = 99;
+    s.run(0.8);
+    let mut out = Vec::new();
+    s.app.show(Page::Plot);
+    s.point(200, 200);
+    s.run(0.4);
+    out.push(s.still());
+    for size in [0, 2] {
+        s.app.plot_mut().size = size;
+        s.run(0.3);
+        out.push(s.still());
+    }
+    grid(&path.replace(".png", "_page.png"), 2, &out, 1);
+    let mut out = Vec::new();
+    for kind in 0..GROUNDS.len() {
+        s.app.begin_place(GROUNDS[kind].0, kind, 1, 7);
+        s.run(1.6);
+        s.app.play.level = 1.0;
+        s.point(600, 200);
+        s.run(1.0);
+        out.push(s.still());
+    }
+    grid(path, 3, &out, 1);
+}
+
+/// Building a place with everything there is for it.
+fn ui_build(path: &str) {
+    let mut s = Stage::modded(SW, SH);
+    s.app.set.learnt = 99;
+    s.run(0.8);
+    let mut out = Vec::new();
+    s.app.begin_place("Hilltop", 0, 1, 7);
+    s.run(1.6);
+    s.point(300, 120);
+    s.run(0.3);
+    out.push(s.still());
+    // A line of planks in the air, and some things on it.
+    let t = std::time::Instant::now();
+    s.app.aid(Aid::Line);
+    s.point(220, 130);
+    s.run(0.1);
+    s.app.button(Button::Left, true);
+    s.run(0.05);
+    s.point(420, 130);
+    s.run(0.1);
+    out.push(s.still());
+    s.app.button(Button::Left, false);
+    s.run(0.02);
+    println!("a stroke: {} ms with everything", t.elapsed().as_millis());
+    for (k, aid) in [Aid::Brush, Aid::Thing, Aid::Decor, Aid::Lamp, Aid::Air, Aid::Wall].into_iter().enumerate() {
+        s.app.aid(aid);
+        s.point(240 + k as i32 * 30, 110);
+        s.run(0.1);
+        out.push(s.still());
+        if aid != Aid::Wall {
+            s.click(Button::Left);
+            s.run(0.1);
+        }
+    }
+    let mut lists = Vec::new();
+    for (list, down) in [("shelf 0", 0), ("shelf 2", 0), ("shelf 2", 22), ("shelf 2", 40), ("shelf 4", 0), ("shelf 5", 0)] {
+        s.app.show_list(list);
+        s.run(0.1);
+        s.app.wheel(-down);
+        s.run(0.6);
+        lists.push(s.still());
+        s.tap(Key::Esc);
+        s.run(0.1);
+    }
+    grid(&path.replace(".png", "_lists.png"), 2, &lists, 1);
+    s.app.aid(Aid::Hand);
+    s.point(330, 110);
+    s.run(0.1);
+    s.click(Button::Left);
+    s.run(0.2);
+    out.push(s.still());
+    s.tap(Key::Tab);
+    s.run(0.3);
+    out.push(s.still());
+    s.tap(Key::Tab);
+    s.app.show(Page::Help);
+    s.run(0.3);
+    out.push(s.still());
+    s.tap(Key::Esc);
+    s.tap(Key::Esc);
+    s.tap(Key::Esc);
+    s.run(0.3);
+    out.push(s.still());
+    s.tap(Key::Esc);
+    s.tap(Key::M);
+    s.run(1.0);
+    out.push(s.still());
+    s.app.show(Page::Maps);
+    s.point(330, 90);
+    s.run(1.0);
+    out.push(s.still());
+    s.app.wheel(-30);
+    s.run(1.0);
+    out.push(s.still());
+    grid(path, 2, &out, 1);
 }
 
 /// Playing with a mod: speech bubbles, the way back to the Workshop, its shelf, and all the small sheets.
@@ -1467,6 +1638,17 @@ fn pours(path: &str) {
         out.push(f.shoot(760, 200));
     }
     grid(path, 1, &out, 2);
+}
+
+/// The postcards of all places.
+fn all_cards(path: &str) {
+    let made: Vec<OnceLock<Still>> = (0..maps::count()).map(|_| OnceLock::new()).collect();
+    crate::jobs::par_for(made.len(), &|i| {
+        let s = crate::app::play::postcard(i);
+        let _ = made[i].set(Still { w: s.w, h: s.h, px: (0..s.h).flat_map(|y| (0..s.w).map(move |x| (x, y))).map(|(x, y)| s.get(x, y) & 0xff_ffff).collect() });
+    });
+    let all: Vec<Still> = made.into_iter().map(|s| s.into_inner().unwrap()).collect();
+    grid(path, 4, &all, 3);
 }
 
 fn all_maps(path: &str) {

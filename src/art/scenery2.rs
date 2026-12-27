@@ -10,7 +10,7 @@ use std::f32::consts::TAU;
 // ---- parts -------------------------------------------------------------------------------
 
 /// Fat clouds with flat feet: lit, middle and shaded colour.
-fn cumulus(s: &mut Strip, n: usize, rng: &mut Rng, size: f32, c: [u32; 3]) {
+pub(super) fn cumulus(s: &mut Strip, n: usize, rng: &mut Rng, size: f32, c: [u32; 3]) {
     for _ in 0..n {
         let k = size * rng.range(0.6, 1.25);
         let (cx, cy) = (rng.f() * s.w as f32, rng.range(k * 1.1, s.h as f32 - 4.0));
@@ -37,7 +37,7 @@ fn cumulus(s: &mut Strip, n: usize, rng: &mut Rng, size: f32, c: [u32; 3]) {
 }
 
 /// Sharp mountains, lit from the left, with snow on top if there are colours for it.
-fn peaks(s: &mut Strip, n: usize, base: f32, high: f32, rng: &mut Rng, sun: u32, dark: u32, snow: Option<(u32, u32)>) {
+pub(super) fn peaks(s: &mut Strip, n: usize, base: f32, high: f32, rng: &mut Rng, sun: u32, dark: u32, snow: Option<(u32, u32)>) {
     let w = s.w as f32;
     let mut all: Vec<(f32, f32, f32)> = (0..n).map(|i| ((i as f32 + rng.range(0.1, 0.9)) / n as f32 * w, high * rng.range(0.5, 1.0), rng.range(0.5, 0.9))).collect();
     // The low ones stand in front.
@@ -82,7 +82,7 @@ fn d_edge(y: i32, top: f32) -> bool {
 }
 
 /// Noise that repeats after `nx` by `ny` cells.
-fn tnoise(x: f32, y: f32, nx: i32, ny: i32, seed: u32) -> f32 {
+pub(super) fn tnoise(x: f32, y: f32, nx: i32, ny: i32, seed: u32) -> f32 {
     let (ix, iy) = (x.floor() as i32, y.floor() as i32);
     let s = |t: f32| t * t * (3.0 - 2.0 * t);
     let (u, v) = (s(x - ix as f32), s(y - iy as f32));
@@ -91,7 +91,7 @@ fn tnoise(x: f32, y: f32, nx: i32, ny: i32, seed: u32) -> f32 {
 }
 
 /// The sun and the light around it.
-fn sun(across: f32, up: i32, r: f32, core: u32, halo: u32) -> Layer {
+pub(super) fn sun(across: f32, up: i32, r: f32, core: u32, halo: u32) -> Layer {
     alone(across, up, r * 2.8, |s, c| {
         s.disc(c, c, r * 2.8, r * 2.8, |u, v, px, py| if (1.0 - u.span(v)) * 0.55 > bayer(px, py) { halo } else { 0 });
         s.disc(c, c, r, r, |_, _, _, _| core);

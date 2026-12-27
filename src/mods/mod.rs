@@ -17,7 +17,7 @@ pub mod text;
 use crate::art::folk::SPECIES;
 use crate::game::catalog::{self, Act, Cat, Extra, Item, Kin, Pack};
 use crate::game::liquid::{Liquid, BASE};
-use crate::game::maps::{self, Place};
+use crate::game::maps::{self, Map, Place};
 use crate::gfx::pix::Sprite;
 use crate::zip::{unzip, zip, Files};
 use std::cell::RefCell;
@@ -474,6 +474,31 @@ pub fn inspect(mods: &[Mod], which: usize) -> Look {
     unsafe { attic.clear() };
     look
 }
+
+/// One place the way its text is now, with everything the installed mods bring along. All else in them
+/// is cut down to its name, which makes this quick enough to do after every stroke of a brush.
+pub fn preview(mods: &[Mod], which: usize, section: usize) -> Option<Map> {
+    let mut all: Vec<Mod> = Vec::new();
+    for (mi, m) in mods.iter().enumerate().filter(|(i, m)| m.on || *i == which) {
+        let mut lines = Vec::new();
+        for (si, s) in m.doc.quiet().sections.iter().enumerate() {
+            if mi == which && si == section {
+                lines.extend_from_slice(&m.doc.lines[s.line..s.end]);
+            } else if s.kind != Kind::Place {
+                lines.push(format!("[{} {}]", s.kind.word(), s.key));
+                lines.extend(s.sets.iter().filter(|x| x.key == "name" || x.key == "replaces").map(|x| m.doc.lines[x.line].clone()));
+            }
+        }
+        all.push(Mod { on: true, doc: Doc { lines }, files: if mi == which { m.files.clone() } else { Default::default() }, ..Mod::new(&m.id, "") });
+    }
+    let (pack, places, _, attic) = build(&mut all);
+    let map = places.first().map(|p| Map { key: p.key, name: p.name, desc: p.desc, ..(p.make)(1) });
+    drop((pack, places));
+    // Safety: maps only have copies, and nothing else is left.
+    unsafe { attic.clear() };
+    map
+}
+
 /// Turn the texts of all mods into things for the game, without putting them there.
 pub fn make(mods: &mut [Mod]) -> (Pack, Vec<Place>) {
     let (pack, places, ..) = build(mods);

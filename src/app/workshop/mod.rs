@@ -3,6 +3,7 @@
 //! It works on the text of a mod the way somebody with an editor would, line by line. Every tab only
 //! shows a part of that text in a handier way, so it doesn't matter who wrote it, or with what.
 
+mod builder;
 pub mod chooser;
 mod easel;
 pub mod guide;
@@ -25,9 +26,11 @@ use crate::mods::text::*;
 use crate::mods::{inspect, Look as Sight, Mod};
 use crate::zip::Files;
 use chooser::{Answer, Chooser, Own};
+use builder::Site;
+pub use builder::{keys, Aid};
 use easel::Easel;
 use sheets::{Field, How};
-pub use starters::starter;
+pub use starters::{plan, plot, starter, GROUNDS, SIZES};
 use steps::Chains;
 use std::sync::Arc;
 use writer::Writer;
@@ -74,6 +77,10 @@ enum Want {
     Tile(Option<char>),
     /// Something to fasten to the picture.
     Part,
+    /// Something to build a place with, and which shelf it is for.
+    Shelf(usize),
+    /// What the chosen part of a place shall be instead, or only its colour.
+    Swap(bool),
 }
 
 pub struct Workshop {
@@ -107,6 +114,8 @@ pub struct Workshop {
     writer: Writer,
     chains: Chains,
     field: Option<Field>,
+    /// The place one stands in while building it.
+    site: Site,
 }
 
 /// Names of files that have to be written, and of those that have to go.
@@ -129,6 +138,20 @@ pub fn show(ui: &mut Ui, s: &mut Shared) {
         return;
     };
     shop.frame(ui, s, n);
+    *s.shop = Some(shop);
+}
+
+/// The same for whoever is building a place, in the place itself.
+pub fn build(ui: &mut Ui, s: &mut Shared) {
+    let shop = s.shop.take();
+    let n = shop.as_ref().and_then(|w| s.mods.iter().position(|m| m.id == w.id));
+    let (Some(mut shop), Some(n)) = (shop, n) else {
+        s.asks.push(Ask::Back);
+        return;
+    };
+    shop.tick(ui, s, n);
+    shop.build(ui, s, n);
+    shop.lists(ui, s, n);
     *s.shop = Some(shop);
 }
 
@@ -157,6 +180,7 @@ impl Workshop {
             writer: Writer::default(),
             chains: Chains::default(),
             field: None,
+            site: Site::default(),
         }
     }
 
@@ -378,7 +402,8 @@ impl Workshop {
 
     // ---- the page -----------------------------------------------------------------------
 
-    fn frame(&mut self, ui: &mut Ui, s: &mut Shared, n: usize) {
+    /// What has to be done in every frame, whatever one is looking at.
+    fn tick(&mut self, ui: &mut Ui, s: &mut Shared, n: usize) {
         self.begin(&s.mods[n]);
         self.now = ui.t;
         if self.left_line(ui) {
@@ -407,7 +432,11 @@ impl Workshop {
                 s.asks.push(Ask::Say("Saved".into()));
             }
         }
+    }
 
+    fn frame(&mut self, ui: &mut Ui, s: &mut Shared, n: usize) {
+        self.tick(ui, s, n);
+        let over = self.list.is_some() || self.making.is_some();
         shade(ui);
         let muted = ui.mute;
         ui.mute |= over;
@@ -455,6 +484,12 @@ impl Workshop {
         if self.making.is_some() {
             self.nursery(ui, s, n);
         }
+        self.lists(ui, s, n);
+    }
+
+    /// The list that is open on top, if there is one.
+    fn lists(&mut self, ui: &mut Ui, s: &mut Shared, n: usize) {
+        ui.mute = false;
         if let Some((want, mut all)) = self.list.take() {
             match all.show(ui) {
                 Answer::Nothing => self.list = Some((want, all)),
@@ -537,6 +572,16 @@ impl Workshop {
                 ui.say(if place { "Go there" } else { "Try it" }, "Puts everything into the game. M leads back here.", "", q);
             }
             x += 54;
+            if place {
+                let q = rect(x, r.y, 34, 17);
+                if ui.button(uid("shop build"), q, "Build", Look::Pumpkin) {
+                    s.asks.push(Ask::Mods(Chore::Build(format!("{}/{key}", self.id))));
+                }
+                if ui.area(q) {
+                    ui.say("Build", "Change it while standing in the middle of it.", "", q);
+                }
+                x += 38;
+            }
         }
         for (i, (icon, tip, key)) in [(Icon::Undo, "Undo", "Ctrl+Z"), (Icon::Redo, "Do it again", "Ctrl+Y")].into_iter().enumerate() {
             if ui.tool(nid("shop undo", i), rect(x, r.y, 18, 17), icon, false, (tip, "", key)) {
@@ -669,6 +714,12 @@ impl Workshop {
 
     /// Open one of the lists, for scripts.
     pub fn list(&mut self, ui: &mut Ui, m: &Mod, which: &str) {
+        if let Some(k) = which.strip_prefix("shelf ") {
+            return self.list_shelf(ui, m, k.parse().unwrap_or(0));
+        }
+        if let Some((k, v)) = which.strip_prefix("take ").and_then(|t| t.split_once(' ')) {
+            return self.bring(k.parse().unwrap_or(0), v);
+        }
         let own = Own { id: &m.id, page: &self.page, look: &self.look };
         let (want, title, all) = match which {
             "stuff" => (Want::Stuff, "What is it made of?", chooser::materials()),
@@ -701,6 +752,8 @@ impl Workshop {
             Want::Stuff => self.stuff(m, &v),
             Want::Tile(c) => self.tile(m, c, &v),
             Want::Part => self.fasten(m, &v),
+            Want::Shelf(k) => self.bring(k, &v),
+            Want::Swap(colour) => self.swap(m, colour, &v),
         }
     }
 }

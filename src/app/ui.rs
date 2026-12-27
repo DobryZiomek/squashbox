@@ -75,6 +75,9 @@ pub struct Ui {
     pub mute: bool,
     pub(super) hot: u64,
     was_hot: u64,
+    /// Everything one could have clicked on in this frame, for tests.
+    #[cfg(test)]
+    pub(super) spots: Vec<(u64, Rect)>,
     pub grip: u64,
     pub focus: u64,
     /// Who had it when the frame began, and whether that line was drawn since.
@@ -111,6 +114,8 @@ impl Ui {
         self.t += dt;
         self.was_hot = self.hot;
         self.hot = 0;
+        #[cfg(test)]
+        self.spots.clear();
         self.was_focus = (self.focus, false);
         self.over = false;
         self.mute = false;
@@ -151,6 +156,8 @@ impl Ui {
 
     /// The same for something clickable, with a tick when the pointer arrives.
     pub fn hover(&mut self, id: u64, r: Rect) -> bool {
+        #[cfg(test)]
+        self.spots.push((id, r));
         let on = self.area(r) && (self.grip == 0 || self.grip == id);
         if on {
             self.hot = id;

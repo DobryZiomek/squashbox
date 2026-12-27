@@ -13,48 +13,48 @@ const W: usize = 640;
 const H: usize = 360;
 
 /// The whole program with mods, in a folder of its own.
-struct Rig {
-    a: App,
+pub(super) struct Rig {
+    pub(super) a: App,
     buf: Vec<u32>,
-    dir: PathBuf,
+    pub(super) dir: PathBuf,
 }
 
 impl Rig {
-    fn new(name: &str) -> Rig {
+    pub(super) fn new(name: &str) -> Rig {
         let dir = std::env::temp_dir().join(format!("squashbox-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         Rig::again(dir)
     }
     /// Start the program once more, with whatever is in the folder.
-    fn again(dir: PathBuf) -> Rig {
+    pub(super) fn again(dir: PathBuf) -> Rig {
         let a = App::with_mods(Store::at(dir.clone()), SharedDesk::default(), None);
         let mut r = Rig { a, buf: vec![0; W * H], dir };
         r.run(40);
         r
     }
-    fn run(&mut self, frames: usize) {
+    pub(super) fn run(&mut self, frames: usize) {
         for _ in 0..frames {
             self.a.frame(W, H, 1.0 / 60.0, &mut self.buf);
         }
     }
-    fn ask(&mut self, c: Chore) {
+    pub(super) fn ask(&mut self, c: Chore) {
         self.a.answer(Ask::Mods(c));
         self.run(3);
     }
-    fn tap(&mut self, k: Key) {
+    pub(super) fn tap(&mut self, k: Key) {
         self.a.key(k, true, false);
         self.run(1);
         self.a.key(k, false, false);
         self.run(1);
     }
-    fn with_ctrl(&mut self, k: Key) {
+    pub(super) fn with_ctrl(&mut self, k: Key) {
         self.a.key(Key::Ctrl, true, false);
         self.tap(k);
         self.a.key(Key::Ctrl, false, false);
         self.run(1);
     }
     /// Click somewhere on the interface.
-    fn click(&mut self, x: i32, y: i32) {
+    pub(super) fn click(&mut self, x: i32, y: i32) {
         self.a.pointer_moved(x as f32 + 0.5, y as f32 + 0.5);
         self.run(1);
         self.a.button(Button::Left, true);
@@ -62,16 +62,16 @@ impl Rig {
         self.a.button(Button::Left, false);
         self.run(1);
     }
-    fn file(&self, name: &str) -> String {
+    pub(super) fn file(&self, name: &str) -> String {
         std::fs::read_to_string(self.dir.join(name)).unwrap_or_default()
     }
-    fn no(&self, id: &str) -> usize {
+    pub(super) fn no(&self, id: &str) -> usize {
         self.a.mods.iter().position(|m| m.id == id).unwrap_or_else(|| panic!("no mod called {id}"))
     }
-    fn text(&self, id: &str) -> String {
+    pub(super) fn text(&self, id: &str) -> String {
         self.a.mods[self.no(id)].doc.text()
     }
-    fn shop(&mut self) -> &mut Workshop {
+    pub(super) fn shop(&mut self) -> &mut Workshop {
         self.a.shop.as_mut().expect("the Workshop is shut")
     }
 }
@@ -573,11 +573,11 @@ fn folk_places_and_spots_can_be_painted() {
     let n = r.no("Pack");
     let mut shop = r.a.shop.take().unwrap();
     // This letter can't be explained in the text, so another one takes its place.
-    shop.explain(&mut r.a.mods[n], "tile", '=', "cheese");
+    shop.explain(&mut r.a.mods[n], "tile", '=', "porridge");
     shop.tile(&mut r.a.mods[n], None, "thing crate");
     r.a.shop = Some(shop);
     let bad = problems(&mut r);
-    assert!(bad.len() == 1 && bad[0].text.contains("cheese"), "{bad:?}");
+    assert!(bad.len() == 1 && bad[0].text.contains("porridge"), "{bad:?}");
     let c = r.shop().easel.pot;
     drag(&mut r, Button::Left, (12, 2), (12, 2));
     assert!(r.text("Pack").contains(&format!("tile {c} = thing crate")));

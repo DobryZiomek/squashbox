@@ -500,6 +500,34 @@ stays the same size.
 
 ## Places
 
+### Built in the game
+
+This is the easiest way, and there is nothing to type. Press **Esc** and choose **Make a place**, or
+click the first card on the page with all places. Say what it is called, how large it is, and what it
+begins with: a meadow, a cave, a house, islands in the air, or nothing at all. Then you are in the
+middle of it, with the tools on the left.
+
+- **Ground and liquids**: paint them, draw lines and boxes, or fill up a gap. The eraser digs holes.
+  **Q** and **E** change how wide the brush is, and **More** shows everything there is to paint with.
+- **Things and folk** are there whenever somebody comes to this place. They stand on the ground by
+  themselves. With **Shift** they stay in mid-air.
+- **Decorations**, **lamps**, **steam and flames** make it look like somewhere. Where a **back wall**
+  is behind it, one is indoors: it neither rains nor snows there.
+- **The hand** moves all of these. Click something with it, and a card lets you turn it around, nail
+  it down, swap it, change its colour or take it away. A right click with any tool takes more of
+  what is under the pointer.
+- **Sky and all** is for everything else: the name, the size, the sky, light, weather, sounds and
+  gravity.
+- **Try it out** lets time go on, with you in it. **M** leads back to the tools.
+
+**H** shows all keys. Everything is saved by itself, and Undo takes it back. Your places lie in a mod
+of their own, which is called "My Places", and you can pass them on like any other mod.
+
+The places of other mods have a pencil on their card. It lets you change them in the same way.
+
+What you build is written down as text, in a drawing like the next one. You can change that by hand
+as well, on the tab **Text** of the Workshop or with any editor.
+
 ### Drawn
 
 A place can be drawn like an item, only that every letter is 32 pixels wide.
@@ -571,9 +599,9 @@ write down everything else.
 
 ### Furnish it in the game
 
-The easiest way to fill a place is to go there and play. Build, pile up and tie together whatever you
-want, press **Esc**, and choose **Keep as furniture**. From then on, all of that belongs to the
-place, down to the last rope.
+What hangs together is easier to build than to describe: a swing, a trap, a lamp with its switch. Go
+there and play. Build, pile up and tie together whatever you want, press **Esc**, and choose **Keep
+as furniture**. From then on, all of that belongs to the place, down to the last rope.
 
 ## Pass it on
 
@@ -1074,7 +1102,8 @@ All of them also with `dark` or `light` in front. Every material is the name of 
   their size by themselves.
 - `start = 2000 1500`: Where one is looking at first.
 - `sky = sea`: What one sees in the distance: patch, shed, cellar, quarry, pond, moon, city, works,
-  bunker, cavern, farmland, mesas, summits, sea or fairground.
+  bunker, cavern, farmland, mesas, summits, sea, fairground, haunted, kingdom, jungle, volcano,
+  orbit, reef, skyline or kitchen.
 - `horizon = 1500`: How far from the top the sky meets the land.
 - `light = 80% light blue`: How bright it is, and in which colour.
 - `weather = snow 40% 20`: snow, rain, leaves, dust, fireflies or embers, how much of it, and how
@@ -1082,6 +1111,7 @@ All of them also with `dark` or `light` in front. Every material is the name of 
 - `sound = Birds`: What one hears all the time: Wind, Birds, Cave, Room, City, Sea and so on.
 - `echo = 30%`: How much it echoes.
 - `temperature = 20`: In degrees. Water freezes below -4.
+- `clear water = 250%`: How far one can see under water. 100% is a pond, 300% is a tropical sea.
 - `gravity = 100%`: The moon has 17%.
 
 **Ground**
@@ -1127,7 +1157,8 @@ All of them also with `dark` or `light` in front. Every material is the name of 
 <!-- list: skies -->
 
 `patch`, `shed`, `cellar`, `quarry`, `pond`, `moon`, `city`, `works`, `bunker`, `cavern`,
-`farmland`, `mesas`, `summits`, `sea`, `fairground`
+`farmland`, `mesas`, `summits`, `sea`, `fairground`, `haunted`, `kingdom`, `jungle`, `volcano`,
+`orbit`, `reef`, `skyline`, `kitchen`
 
 <!-- end of list -->
 
@@ -1137,7 +1168,8 @@ All of them also with `dark` or `light` in front. Every material is the name of 
 
 `soil`, `rock`, `brick`, `planks`, `tiles`, `moon`, `asphalt`, `concrete`, `plate`, `snow`, `sand`,
 `cobble`, `shingle`, `ice`, `crystal`, `basalt`, `plaster`, `hull`, `boxred`, `boxblue`,
-`boxyellow`, `autumn`, `swamp`, `dune`, `strange`
+`boxyellow`, `autumn`, `swamp`, `dune`, `strange`, `ashlar`, `ruin`, `jungle`, `reef`, `panel`,
+`marble`, `carpet`, `ember`, `cheese`
 
 <!-- end of list -->
 
@@ -1146,7 +1178,7 @@ All of them also with `dark` or `light` in front. Every material is the name of 
 <!-- list: walls -->
 
 `bricks`, `boards`, `planks`, `paper`, `dots`, `flowers`, `diamonds`, `tiles`, `plaster`, `plates`,
-`wavy`, `rough`, `plain`
+`wavy`, `rough`, `stones`, `glyphs`, `panels`, `plain`
 
 <!-- end of list -->
 
@@ -1182,7 +1214,18 @@ All of them also with `dark` or `light` in front. Every material is the name of 
 `fireplace`, `radiator`, `sink`, `toilet`, `pot plant`, `television`, `cobweb`, `vessel`, `console`,
 `fan`, `gear`, `truss`, `furnace`, `warning sign`, `locker`, `specimen`, `screen`, `computer`,
 `lab table`, `whiteboard`, `robot arm`, `pipe`, `standing pipe`, `outlet`, `railing`, `rungs`,
-`brazier`, `rat`, `stock`
+`brazier`, `rat`, `stock`, `tombstone`, `crypt`, `iron fence`, `iron gate`, `coffin`, `ghost`,
+`bat`, `candles`, `chandelier`, `portrait`, `organ`, `cauldron`, `armour`, `stained glass`,
+`archway`, `banner`, `throne`, `portcullis`, `weapon rack`, `shield`, `feast`, `cell`, `gibbet`,
+`pillory`, `wall torch`, `campfire`, `trebuchet`, `palm`, `thicket`, `parrot`, `stone head`,
+`totem`, `idol`, `spikes`, `leaf hut`, `vent`, `drill`, `helicopter`, `seismograph`, `porthole`,
+`wide window`, `airlock`, `space suit`, `sleep pod`, `hydroponics`, `solar wing`, `nozzle`,
+`rocket`, `satellite`, `ring station`, `asteroid`, `coral`, `brain coral`, `sea fan`, `anemone`,
+`kelp`, `starfish`, `clam`, `jellyfish`, `shark`, `whale bones`, `amphora`, `submarine`, `desk`,
+`water cooler`, `copier`, `lift`, `portable loo`, `pallet`, `window lift`, `blimp`, `cat`,
+`mouse hole`, `flower pot`, `big clock`, `cookbook`, `utensils`, `knife`, `pan`, `kettle`,
+`soup pot`, `toaster`, `mug`, `cereal`, `milk carton`, `loaf`, `butter`, `egg`, `cream cake`,
+`wine bottle`, `spice jar`
 
 <!-- end of list -->
 

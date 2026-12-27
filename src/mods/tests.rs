@@ -193,7 +193,7 @@ fn mistakes_are_explained() {
     one(&flat("size = big"), 3, "two numbers");
     one(&flat("sky = parliament"), 3, "only patch");
     one("[place x]\n|Q###|", 2, "what Q stands for");
-    one("[place x]\ntile Q = cheese\n|Q###|", 2, "\"cheese\"");
+    one("[place x]\ntile Q = porridge\n|Q###|", 2, "\"porridge\"");
     one("[place x]\ntile Q = brik\n|....|\n|####|", 2, "\"brick\"");
     assert!(bad.is_empty(), "{bad:#?}");
 }

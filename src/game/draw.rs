@@ -118,7 +118,7 @@ impl Game {
             if seen.hits(&Aabb::new(q.x0, q.top - 20.0, q.x1, q.bottom)) {
                 let l = &liquid::liquids()[q.k as usize];
                 let water = l.brew == Brew::Water;
-                let look = Wet { clear: if water { 1.0 } else { (l.clear * 1.3).min(1.0) }, glow: (l.glow * 255.0) as u8, molten: l.brew == Brew::Lava };
+                let look = Wet { clear: if water { self.map.clear } else { (l.clear * 1.3).min(1.0) }, glow: (l.glow * 255.0) as u8, molten: l.brew == Brew::Lava };
                 ops.push(Op::Water { x0: q.x0, x1: q.x1, top: q.top, bottom: q.bottom, waves: &self.waves[k], c: if water { WATER } else { l.color }, look, dry: &dry[k] });
                 if l.glow > 0.1 {
                     let c = if look.molten { [0.62, 0.26, 0.07] } else { let (r, g, b) = rgb(l.color); [r, g, b].map(|c| c as f32 / 255.0 * 0.6 * l.glow) };

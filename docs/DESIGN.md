@@ -143,14 +143,20 @@ game, the processor takes over in a fresh window.
 
 ## Places
 
-Sixteen, all written as code: ground from curves and boxes, about 140 kinds of furniture to paint
-into the background, lamps, water, weather, and things that stand around for real. Even large ones
-are there at once, because the ground is only painted where somebody looks.
+Twenty-four, all written as code: ground from curves and boxes, more than 200 kinds of furniture to
+paint into the background, lamps, water, weather, and things that stand around for real. Even large
+ones are there at once, because the ground is only painted where somebody looks.
 
 The Wildlands (`game/wild.rs`) are put together from a number: hills, lakes, gorges, houses, towers,
 tunnels, floating islands and more, in one of several kinds of country. The same number always gives
 the same land, on every system. Tests grow many of them and make sure that the ground has no holes,
 that there is a place to stand, and that the furniture stays where it is.
+
+Those the player builds are places of a mod. What the editor paints is a drawing made of letters, one
+for every square of 32 pixels, and all the rest are single lines (`app/workshop/builder.rs`). While
+the brush is down only squares are shown. When it is let go, the text is changed, read again, and the
+world is put up anew, all between two frames. So what one sees while building is what the text says,
+and nothing else.
 
 ## Sound and music
 

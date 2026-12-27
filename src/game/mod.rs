@@ -16,6 +16,8 @@ pub mod plant;
 pub mod save;
 pub(crate) mod places;
 mod places2;
+mod places3;
+pub(crate) mod places4;
 mod details;
 mod wild;
 pub mod show;
@@ -1279,4 +1281,4 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

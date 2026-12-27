@@ -10,6 +10,8 @@ pub struct Layer {
     pub px: Vec<u32>,
     /// 0 = infinitely far away, 1 = moves with the map.
     pub depth: f32,
+    /// The same for up and down, if it differs.
+    pub rise: Option<f32>,
     /// Top edge relative to the horizon, in pixels.
     pub top: i32,
     /// Fills everything below the layer's bottom edge. 0 = nothing.
@@ -31,6 +33,13 @@ pub struct Backdrop {
     pub sky_base: i32,
     pub horizon: f32,
     pub layers: Vec<Layer>,
+}
+
+impl Layer {
+    /// How far below the middle of the view its top edge is.
+    pub fn below(&self, horizon: f32, mid: f32) -> i32 {
+        ((horizon - mid) * self.rise.unwrap_or(self.depth)).round() as i32 + self.top
+    }
 }
 
 impl Backdrop {
@@ -65,7 +74,7 @@ impl Backdrop {
         }
         ids.fill(id::SKY);
         for l in &self.layers {
-            let ly = y - h / 2 - ((self.horizon - mid.y) * l.depth).round() as i32 - l.top;
+            let ly = y - h / 2 - l.below(self.horizon, mid.y);
             let row = if l.wall {
                 ly.rem_euclid(l.h)
             } else if ly < 0 {
@@ -214,6 +223,6 @@ impl Strip {
         }
     }
     pub fn layer(self, depth: f32, top: i32, under: u32) -> Layer {
-        Layer { w: self.w, h: self.h, px: self.px, depth, top, under, drift: 0.0, wall: false, once: None }
+        Layer { w: self.w, h: self.h, px: self.px, depth, rise: None, top, under, drift: 0.0, wall: false, once: None }
     }
 }

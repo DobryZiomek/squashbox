@@ -394,6 +394,32 @@ impl Play {
         }
     }
 
+    /// Look around while somebody else has the pointer and the keys. `free`: the pointer is over the
+    /// world.
+    pub fn steer(&mut self, inp: &Input, wheel: &mut i32, keys: bool, free: bool, dt: f32) {
+        if free && *wheel != 0 {
+            self.zoom_by(*wheel, inp.at);
+            *wheel = 0;
+        }
+        if free && (inp.rhit || inp.mhit) {
+            self.pan = Some((inp.at, true));
+        }
+        if keys && !inp.down(Key::Ctrl) {
+            let on = |a: Key, b: Key| (inp.down(a) || inp.down(b)) as i32 as f32;
+            let dir = v2(on(Key::D, Key::Right) - on(Key::A, Key::Left), on(Key::S, Key::Down) - on(Key::W, Key::Up));
+            if dir != V2::ZERO {
+                self.pivot = None;
+                self.at += dir.norm() * (self.win.y / self.zoom.max(0.01) * if inp.down(Key::Shift) { 3.2 } else { 1.4 } * dt);
+            }
+        }
+    }
+
+    /// Drag the world along with the pointer.
+    pub fn push(&mut self, by: V2) {
+        self.pivot = None;
+        self.at -= by / self.zoom.max(0.01);
+    }
+
     // ---- time ---------------------------------------------------------------------------
 
     /// Run as many ticks as `dt` seconds call for.
@@ -1422,9 +1448,13 @@ pub fn postcard(i: usize) -> Sprite {
     // Only the part that is in the picture gets painted.
     let mut g = Game::part_of(m, Some(Aabb::around(at, CARD.0 as f32 * 2.0 + 70.0)));
     g.furnish();
+    // Where the horizon is far above or below, they stand on whatever is under the middle.
+    let far = (g.map.horizon - at.y).abs() > (CARD.1 * 2) as f32;
+    let floor = |g: &Game, x: f32| (0..200).map(|i| at.y + i as f32 * 2.0).find(|&y| g.map.blocks.iter().any(|b| b.has(v2(x, y))));
     let mut s = Props { x0: at.x, g: &mut g };
     for (k, x, up, flip) in cast {
-        s.put(k, x, up, flip);
+        let lift = if far { floor(s.g, at.x + x).map_or(0.0, |y| s.g.map.horizon - y) } else { 0.0 };
+        s.put(k, x, up + lift, flip);
     }
     for _ in 0..24 {
         g.step();

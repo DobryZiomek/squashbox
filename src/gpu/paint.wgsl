@@ -465,7 +465,7 @@ fn pool(o: Pool) -> Both {
         return Both(vec2u(pools[k + 12u], AIR), 1.0);
     }
     let a = select(min(104 + d / 3, 196), 86, d < 3);
-    let b = 255 - i32(f32(255 - a) * num(k + 5u));
+    let b = max(255 - i32(f32(255 - a) * num(k + 5u)), 40);
     return Both(vec2u(tinted(under.x, pools[k + 4u], u32(b), pools[k + 6u]), select(under.y, WALL, under.y == SKY)), 1.0);
 }
 

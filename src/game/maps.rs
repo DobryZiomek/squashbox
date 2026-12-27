@@ -1,7 +1,7 @@
 //! The places to play in: what one is made of, and the list of all there are.
 
 use super::show::{Air, Beat, Lamp, Live, LiveK, Toy, Way};
-use super::{details, places, places2, wild};
+use super::{details, places, places2, places3, places4, wild};
 use crate::art::scenery;
 use crate::audio::Sfx;
 use crate::gfx::backdrop::Backdrop;
@@ -42,6 +42,8 @@ pub struct Map {
     pub blocks: Vec<Block>,
     pub pools: Vec<Pool>,
     pub gravity: f32,
+    /// How far one sees in water. A pond is 1.
+    pub clear: f32,
     pub ambient: [f32; 3],
     pub back: Arc<dyn Fn(f32) -> Backdrop + Send + Sync>,
     /// Ground height the backdrop lines up with.
@@ -101,6 +103,14 @@ fn own_places() -> Vec<Place> {
         one("frost", "Frostpeak", "Nine below zero. A ski jump, a frozen lake and a warm hut. Water turns to ice here.", places2::frostpeak),
         one("harbour", "The Harbour", "A ship sawn in half, still afloat. Do not ask how.", places2::harbour),
         one("fair", "Squash Fair", "A roller coaster, a pit to race in, and ducks to hook. Every ride is unsafe.", places2::fair),
+        one("manor", "Hollow Hill", "A manor without a front, a graveyard without a fence worth the name, and a grave that goes on.", places3::manor),
+        one("castle", "Old Castle", "Besieged since forever. Holes above the gate, and a hatch in front of the throne.", places3::castle),
+        one("temple", "Lost Temple", "Whoever built it did not like guests. The big ball is only waiting for you to let it go.", places3::temple),
+        one("volcano", "Mount Mash", "A lake of lava at the top, more of it inside, and a camp for people who take notes.", places3::volcano),
+        one("orbit", "Station Six", "Home is four hundred kilometres down, and almost nothing weighs anything. Mind the open door.", places4::orbit),
+        one("reef", "The Reef", "Start in the dry, forty metres below the waves. The pool in the floor is the front door.", places4::reef),
+        one("highrise", "Marrow Tower", "Thirty-two floors, one lift shaft and no lift. Lunch is served on the girder.", places4::highrise),
+        one("kitchen", "Giant Kitchen", "Somebody much larger lives here, and so does the cat. The soup is nearly ready.", places4::kitchen),
         Place { key: "wild", name: "Wildlands", desc: "Every seed grows another place, and the same seed always the same one. Tell a friend yours.", wild: true, make: Arc::new(wild::wildlands) },
     ]
 }
@@ -128,6 +138,11 @@ pub fn install(more: Vec<Place>) {
 
 /// How often the places of mods have changed.
 static ROUND: AtomicU32 = AtomicU32::new(0);
+
+/// Somebody is changing a place, so whatever was painted of it lately is worth nothing.
+pub fn changed() {
+    ROUND.fetch_add(1, Ordering::Release);
+}
 
 /// The ground of a place that was painted lately. Being there again soon costs next to nothing.
 struct Painted {
@@ -204,6 +219,7 @@ impl Map {
             blocks: vec![],
             pools: vec![],
             gravity: 1.0,
+            clear: 1.0,
             ambient: [1.0; 3],
             back: Arc::new(back),
             horizon,

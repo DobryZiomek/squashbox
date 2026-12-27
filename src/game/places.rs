@@ -67,17 +67,17 @@ pub fn neon_sign(m: &mut Map, x: f32, y: f32, words: &'static str, c: u32, k: i3
 }
 
 /// The front of a house on the other side of the street.
-struct Front {
-    x0: i32,
-    x1: i32,
-    high: i32,
+pub struct Front {
+    pub x0: i32,
+    pub x1: i32,
+    pub high: i32,
     /// 0 brick, 1 plaster, 2 boards.
-    kind: u32,
-    r: &'static Ramp,
-    k: f32,
+    pub kind: u32,
+    pub r: &'static Ramp,
+    pub k: f32,
 }
 
-fn facade(m: &mut Map, g: i32, f: Front, panes: &[Pic]) {
+pub fn facade(m: &mut Map, g: i32, f: Front, panes: &[Pic]) {
     let (top, kind, r, k) = (g - f.high, f.kind, f.r, f.k);
     m.set.paint((f.x0, top, f.x1, g), move |x, y| {
         let up = g - y;

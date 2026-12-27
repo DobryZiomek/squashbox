@@ -3,7 +3,8 @@
 use super::hud;
 use super::icons::Icon;
 use super::logo;
-use super::play::CARD;
+use super::play::{Play, CARD};
+use super::plot::{self, Plot};
 use super::store::{ago, Settings};
 use super::ui::*;
 use super::modlist::{self, Rack};
@@ -27,6 +28,10 @@ pub enum Page {
     Help,
     Mods,
     Workshop,
+    /// A new place begins.
+    Plot,
+    /// Building a place, right in the middle of it.
+    Builder,
     /// Really throw this away?
     Bin { name: String, what: Rubbish },
 }
@@ -37,6 +42,8 @@ pub enum Rubbish {
     Scene,
     Keepsake,
     Mod,
+    /// One place of a mod, by its key.
+    Place,
 }
 
 /// A saved scene in the list.
@@ -63,6 +70,12 @@ pub struct Shared<'a> {
     pub mods: &'a mut Vec<Mod>,
     pub rack: &'a mut Rack,
     pub shop: &'a mut Option<Box<Workshop>>,
+    pub plot: &'a mut Plot,
+    /// Somebody is building the place that can be seen, whatever is open on top of that.
+    pub building: bool,
+    pub play: &'a mut Play,
+    /// Window pixels per interface pixel.
+    pub scale: f32,
     pub inp: &'a Input,
     pub asks: &'a mut Vec<Ask>,
 }
@@ -133,7 +146,9 @@ pub fn title(ui: &mut Ui, age: f32, resume: bool, asks: &mut Vec<Ask>) {
 }
 
 pub fn show(ui: &mut Ui, page: &Page, s: &mut Shared) {
-    shade(ui);
+    if *page != Page::Builder {
+        shade(ui);
+    }
     match page {
         Page::Pause => pause(ui, s),
         Page::Maps => pick_map(ui, s),
@@ -142,6 +157,8 @@ pub fn show(ui: &mut Ui, page: &Page, s: &mut Shared) {
         Page::Help => help(ui, s),
         Page::Mods => modlist::show(ui, s),
         Page::Workshop => workshop::show(ui, s),
+        Page::Plot => plot::show(ui, s),
+        Page::Builder => workshop::build(ui, s),
         Page::Bin { name, what } => bin(ui, s, name, *what),
     }
 }
@@ -160,8 +177,15 @@ fn pause(ui: &mut Ui, s: &mut Shared) {
     ];
     // In a place the player made, whatever stands around can stay there for good.
     let here = place.get(s.here).map_or("", |p| p.key);
-    if s.playing && s.mods.iter().any(|m| m.home == Home::Mine && m.keys.contains(&here)) {
-        list.insert(3, ("Keep as furniture", Ask::Mods(Chore::Furnish), Look::Plum));
+    if s.building {
+        list[0] = ("Back to building", Ask::Back, Look::Pumpkin);
+        list[1] = ("The whole mod", Ask::Open(Page::Workshop), Look::Plum);
+    } else if s.playing {
+        if s.mods.iter().any(|m| m.home == Home::Mine && m.keys.contains(&here)) {
+            list.insert(3, ("Keep as furniture", Ask::Mods(Chore::Furnish), Look::Plum));
+        }
+        // Only those of mods are made of words. Whoever is somewhere else can begin a new one.
+        list.insert(3, if s.mods.iter().any(|m| m.keys.contains(&here)) { ("Edit this place", Ask::Mods(Chore::Build(here.into())), Look::Pumpkin) } else { ("Make a place", Ask::Open(Page::Plot), Look::Plum) });
     }
     let made_up = place.get(s.here).filter(|p| s.playing && p.wild);
     let r = middle(ui, 142, 46 + list.len() as i32 * 22 + if made_up.is_some() { 14 } else { 0 });
@@ -221,11 +245,13 @@ const FH: i32 = CARD.1 + 18;
 fn pick_map(ui: &mut Ui, s: &mut Shared) {
     let all = maps::places();
     let cols = ((ui.c.w - 30) / (FW + 6)).clamp(1, 4);
-    let rows = (all.len() as i32 + cols - 1) / cols;
+    // One more for a new one.
+    let rows = (all.len() as i32 + cols) / cols;
     let r = middle(ui, cols * (FW + 6) + 18, (rows * (FH + 6) + 80).min(ui.c.h - 26));
     let inner = body(ui, r, "Where to?");
     cross(ui, rect(r.x, r.y + 11, r.w, r.h), s.asks);
     let mut words = "Pick a place. Everything you save remembers where it belongs.";
+    let mut tools: Vec<(Rect, Icon, bool, bool)> = vec![];
 
     // Whoever likes a place that was made up can come back to it, or send the seed to a friend.
     let line = r.y + r.h - 36;
@@ -255,16 +281,46 @@ fn pick_map(ui: &mut Ui, s: &mut Shared) {
     ui.c.set_clip(area);
     let inside = area.has(ui.m.0, ui.m.1);
     let muted = ui.mute;
+    let q = rect(area.x, area.y - *s.scroll, FW, FH);
+    if q.y + q.h >= area.y {
+        ui.mute = muted || !inside;
+        if new_one(ui, q) {
+            s.asks.push(Ask::Open(Page::Plot));
+        }
+        if inside && q.has(ui.m.0, ui.m.1) {
+            words = "Build one yourself, right in the game. No typing needed.";
+        }
+    }
     for (i, p) in all.iter().enumerate() {
-        let k = i as i32;
+        let k = i as i32 + 1;
         let q = rect(area.x + k % cols * (FW + 6), area.y + k / cols * (FH + 6) - *s.scroll, FW, FH);
         if q.y + q.h < area.y || q.y > area.y + area.h {
             continue;
         }
         ui.mute = muted || !inside;
+        // Those of mods can be changed, and the player's own ones can go as well.
+        let owner = s.mods.iter().find(|m| m.keys.contains(&p.key));
+        let near = ui.area(q);
+        for (j, (icon, tip)) in [(Icon::Pencil, "Change it"), (Icon::Trash, "Throw it away")].into_iter().enumerate().take(owner.map_or(0, |m| 1 + (m.home == Home::Mine) as usize)) {
+            let b = rect(q.x + q.w - 20 - j as i32 * 17, q.y + 5, 15, 15);
+            if ui.click(nid("map tool", i * 2 + j), b) {
+                s.asks.push(if j == 0 { Ask::Mods(Chore::Build(p.key.into())) } else { Ask::Open(Page::Bin { name: p.key.into(), what: Rubbish::Place }) });
+            }
+            if ui.area(b) {
+                ui.say(tip, "", "", b);
+            }
+            tools.push((b, icon, near, ui.area(b)));
+        }
+        // The card itself has nothing to say while the pointer is on one of those.
+        ui.mute |= tools.iter().any(|t| t.3);
         let note = if p.wild { "always new" } else { "" };
         if frame(ui, nid("map", i), q, s.maps.get(i).and_then(|m| m.get()), p.name, note, s.playing && s.here == i) {
             s.asks.push(Ask::Go(if p.wild { Go::Wild(i, number(s.number)) } else { Go::Map(i) }));
+        }
+        for (b, icon, near, on) in tools.drain(..) {
+            ui.c.soft(b, alpha(pal::INK, if near { 255 } else { 150 }));
+            ui.c.soft(b.inset(1), if on { solid(0xef7e2c) } else { alpha(0x3a2a50, if near { 255 } else { 150 }) });
+            ui.icon(icon, b.x + 3, b.y + 3, if near { TEXT } else { alpha(0xf6ead0, 170) });
         }
         if inside && q.has(ui.m.0, ui.m.1) {
             words = p.desc;
@@ -279,6 +335,37 @@ fn pick_map(ui: &mut Ui, s: &mut Shared) {
         ui.c.rect(rect(bar.x, area.y + (area.h - long) * *s.scroll / far, 3, long), solid(pal::AMBER));
     }
     ui.c.centered(r.x + r.w / 2, r.y + r.h - 14, words, solid(pal::CREAM));
+}
+
+/// The card that isn't a place yet.
+fn new_one(ui: &mut Ui, r: Rect) -> bool {
+    let id = uid("map new");
+    let go = ui.click(id, r);
+    let on = ui.hover(id, r);
+    ui.c.soft(r, INK);
+    ui.c.soft(r.inset(1), solid(if on { 0xef7e2c } else { 0xc85a1e }));
+    let q = rect(r.x + 3, r.y + 3, CARD.0, CARD.1);
+    // Squared paper, waiting for ideas.
+    ui.c.rect(q, solid(0x2f4668));
+    for x in (4..q.w).step_by(8) {
+        ui.c.rect(rect(q.x + x, q.y, 1, q.h), alpha(0xa8c8ec, if x % 32 == 4 { 70 } else { 28 }));
+    }
+    for y in (3..q.h).step_by(8) {
+        ui.c.rect(rect(q.x, q.y + y, q.w, 1), alpha(0xa8c8ec, if y % 32 == 3 { 70 } else { 28 }));
+    }
+    let (cx, cy) = (q.x + q.w / 2, q.y + q.h / 2);
+    for (w, h) in [(25, 7), (7, 25)] {
+        ui.c.rect(rect(cx - w / 2 - 1, cy - h / 2 - 1, w + 2, h + 2), INK);
+    }
+    for (w, h) in [(25, 7), (7, 25)] {
+        ui.c.rect(rect(cx - w / 2, cy - h / 2, w, h), solid(pal::AMBER));
+    }
+    ui.c.rect(rect(q.x, q.y + q.h, q.w, 1), INK);
+    ui.c.label(r.x + 6, r.y + CARD.1 + 6, "Make a place", TEXT);
+    if go {
+        ui.sounds.push(Sfx::Tap);
+    }
+    go
 }
 
 /// Some number nobody expects.
@@ -341,8 +428,10 @@ fn scenes(ui: &mut Ui, s: &mut Shared) {
         while font::width(&name) + font::width(&note) > FW - 18 && name.chars().count() > 4 {
             name.pop();
         }
+        let near = ui.area(q);
+        ui.mute |= over;
         let go = frame(ui, nid("scene", i), q, c.pic.as_ref(), &name, &note, false);
-        if ui.area(q) {
+        if near {
             ui.c.soft(x, INK);
             ui.c.soft(x.inset(1), solid(if over { 0xd84a40 } else { 0x8a2a2e }));
             ui.icon(Icon::Trash, x.x + 2, x.y + 2, TEXT);
@@ -429,6 +518,9 @@ fn settings(ui: &mut Ui, s: &mut Shared) {
 }
 
 fn help(ui: &mut Ui, s: &mut Shared) {
+    if s.building {
+        return workshop::keys(ui, s);
+    }
     const KEYS: [(&str, &str); 27] = [
         ("Left button", "Drag, place, use the tool"),
         ("Right button", "Menu. Drag to look around"),
@@ -477,11 +569,13 @@ fn help(ui: &mut Ui, s: &mut Shared) {
 
 fn bin(ui: &mut Ui, s: &mut Shared, name: &str, what: Rubbish) {
     let (r, words) = match what {
+        Rubbish::Place => (middle(ui, 236, 98), "will be taken out of its mod. Its text goes to a folder called \u{ab}thrown away\u{bb}."),
         Rubbish::Mod => (middle(ui, 236, 98), "will be moved to a folder called \u{ab}thrown away\u{bb}. Everything from it vanishes from the game."),
         _ => (middle(ui, 216, 88), "will be gone for good."),
     };
     let inner = body(ui, r, "Throw it away?");
-    ui.prose(inner.x, inner.y, inner.w, &format!("\u{ab}{name}\u{bb} {words}").replace(['\u{ab}', '\u{bb}'], "\""), TEXT);
+    let title = if what == Rubbish::Place { maps::places().iter().find(|p| p.key == name).map_or(name, |p| p.name) } else { name };
+    ui.prose(inner.x, inner.y, inner.w, &format!("\u{ab}{title}\u{bb} {words}").replace(['\u{ab}', '\u{bb}'], "\""), TEXT);
     let y = r.y + r.h - 27;
     if ui.button(uid("bin yes"), rect(inner.x, y, 92, 18), "Throw away", Look::Red) {
         s.asks.push(Ask::Scrap { name: name.to_string(), what });

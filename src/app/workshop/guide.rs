@@ -222,7 +222,7 @@ pub fn lists() -> Vec<(&'static str, String)> {
         ("skies", names(chooser::skies().iter().map(|c| &c.value))),
         ("weather", points(sheets::WEATHERS)),
         ("walls", names(sheets::WALLS.iter().map(|w| w.0))),
-        ("decorations", names(chooser::decors().iter().map(|c| &c.value))),
+        ("decorations", names(chooser::decors().iter().filter(|c| !c.value.is_empty()).map(|c| &c.value))),
         ("items", items()),
         ("liquids", named(BASE.iter().map(|l| (l.key, l.name)))),
         ("folk", named(crate::art::folk::SPECIES.iter().map(|s| (s.key, s.name)))),

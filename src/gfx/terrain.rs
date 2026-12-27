@@ -49,6 +49,24 @@ pub enum Skin {
     Dune,
     /// Purple earth and blue grass. Not from around here.
     Strange,
+    /// Large cut stones, like castles are made of.
+    Ashlar,
+    /// Carved stones that the jungle wants back.
+    Ruin,
+    /// Red earth under very green grass.
+    Jungle,
+    /// Pink, and full of holes that something lives in.
+    Reef,
+    /// The white hull of a space station.
+    Panel,
+    /// Polished, with veins in it.
+    Marble,
+    /// A red carpet, and stone below it.
+    Carpet,
+    /// Black crust that glows in its cracks.
+    Ember,
+    /// It is cheese.
+    Cheese,
 }
 
 /// The grass, the earth and the pebbles of a kind of soil.
@@ -58,6 +76,7 @@ fn turf(s: Skin) -> Option<[&'static [u32; 5]; 3]> {
         Skin::Autumn => [&[0x5c3018, 0x8c4c20, 0xbc7830, 0xdca048, 0xf4cc78], &[0x2a1a1a, 0x46302a, 0x64463a, 0x86624c, 0xa88468], &pal::STONE],
         Skin::Swamp => [&[0x1e2a1a, 0x34442a, 0x54663a, 0x7c8e4c, 0xaaba6c], &[0x12121a, 0x1e2026, 0x2e3232, 0x424840, 0x5e6654], &[0x26282c, 0x3c4040, 0x565c56, 0x747c70, 0x98a08c]],
         Skin::Strange => [&[0x16405a, 0x1e6c80, 0x30a0a4, 0x66d0c0, 0xb4f4dc], &[0x1c1434, 0x30204e, 0x48306c, 0x66488e, 0x8a68b0], &[0x3a2a64, 0x5a3e90, 0x8460bc, 0xb088e0, 0xdcc0fa]],
+        Skin::Jungle => [&[0x10342a, 0x1a5236, 0x2c7a3e, 0x58a848, 0xa4d860], &[0x321a1c, 0x542a26, 0x7c4030, 0xa45e40, 0xc88a5c], &pal::STONE],
         _ => return None,
     })
 }
@@ -73,7 +92,7 @@ pub enum Voice {
 }
 
 impl Skin {
-    pub const ALL: [Skin; 25] = [
+    pub const ALL: [Skin; 34] = [
         Skin::Soil,
         Skin::Rock,
         Skin::Brick,
@@ -99,6 +118,15 @@ impl Skin {
         Skin::Swamp,
         Skin::Dune,
         Skin::Strange,
+        Skin::Ashlar,
+        Skin::Ruin,
+        Skin::Jungle,
+        Skin::Reef,
+        Skin::Panel,
+        Skin::Marble,
+        Skin::Carpet,
+        Skin::Ember,
+        Skin::Cheese,
     ];
 
     pub fn from_u8(x: u8) -> Skin {
@@ -106,8 +134,9 @@ impl Skin {
     }
     /// For the files of mods.
     pub fn name(self) -> &'static str {
-        const N: [&str; 25] = [
-            "soil", "rock", "brick", "planks", "tiles", "moon", "asphalt", "concrete", "plate", "snow", "sand", "cobble", "shingle", "ice", "crystal", "basalt", "plaster", "hull", "boxred", "boxblue", "boxyellow", "autumn", "swamp", "dune", "strange",
+        const N: [&str; 34] = [
+            "soil", "rock", "brick", "planks", "tiles", "moon", "asphalt", "concrete", "plate", "snow", "sand", "cobble", "shingle", "ice", "crystal", "basalt", "plaster", "hull", "boxred", "boxblue", "boxyellow", "autumn", "swamp", "dune", "strange", "ashlar", "ruin", "jungle",
+            "reef", "panel", "marble", "carpet", "ember", "cheese",
         ];
         N[self as usize]
     }
@@ -117,8 +146,8 @@ impl Skin {
             Skin::Tiles => 0.6,
             Skin::Ice => 0.03,
             Skin::Snow => 0.16,
-            Skin::Plate | Skin::Hull | Skin::BoxRed | Skin::BoxBlue | Skin::BoxYellow => 0.55,
-            Skin::Crystal => 0.4,
+            Skin::Plate | Skin::Hull | Skin::BoxRed | Skin::BoxBlue | Skin::BoxYellow | Skin::Panel => 0.55,
+            Skin::Crystal | Skin::Marble => 0.4,
             _ => 0.8,
         }
     }
@@ -148,13 +177,21 @@ impl Skin {
             Skin::Swamp => 0x4a4c42,
             Skin::Dune => 0xe0c088,
             Skin::Strange => 0x7a5aa0,
+            Skin::Ashlar | Skin::Carpet => 0xa89e90,
+            Skin::Ruin => 0x8a8a68,
+            Skin::Jungle => 0x8a4c38,
+            Skin::Reef => 0xd8b09c,
+            Skin::Panel => 0xc4ccd8,
+            Skin::Marble => 0xe6e4e8,
+            Skin::Ember => 0x50424c,
+            Skin::Cheese => 0xf4bc44,
         }
     }
     pub fn voice(self) -> Voice {
         match self {
-            Skin::Soil | Skin::Snow | Skin::Autumn | Skin::Swamp | Skin::Dune | Skin::Strange => Voice::Soft,
+            Skin::Soil | Skin::Snow | Skin::Autumn | Skin::Swamp | Skin::Dune | Skin::Strange | Skin::Jungle | Skin::Carpet | Skin::Cheese => Voice::Soft,
             Skin::Planks | Skin::Shingle => Voice::Wood,
-            Skin::Plate | Skin::Hull | Skin::BoxRed | Skin::BoxBlue | Skin::BoxYellow => Voice::Metal,
+            Skin::Plate | Skin::Hull | Skin::BoxRed | Skin::BoxBlue | Skin::BoxYellow | Skin::Panel => Voice::Metal,
             Skin::Ice | Skin::Crystal => Voice::Ice,
             _ => Voice::Stone,
         }
@@ -389,7 +426,7 @@ fn texture(skin: Skin, x: i32, y: i32, edge: [i32; 4]) -> u32 {
     let [up, down, left, right] = edge;
     let rough = hash2(x, y, 5);
     match skin {
-        Skin::Soil | Skin::Autumn | Skin::Swamp | Skin::Strange => {
+        Skin::Soil | Skin::Autumn | Skin::Swamp | Skin::Strange | Skin::Jungle => {
             let [grass, earth, stones] = turf(skin).unwrap_or([&pal::GREEN, &pal::BROWN, &pal::STONE]);
             let lip = 3 + (noise2(fx * 0.21, 0.0, 8) * 4.0) as i32;
             if up <= lip {
@@ -778,6 +815,163 @@ fn texture(skin: Skin, x: i32, y: i32, edge: [i32; 4]) -> u32 {
                 return ramp(&pal::BROWN, 0.5, x, y);
             }
             ramp(r, t, x, y)
+        }
+        Skin::Ashlar => {
+            let row = y.div_euclid(16);
+            let wide = 26 + (hash2(row, 0, 331) * 14.0) as i32;
+            let bx = x + (hash2(row, 1, 331) * 40.0) as i32;
+            let (cx, cy) = (bx.rem_euclid(wide), y.rem_euclid(16));
+            let mut t = 0.46 + hash2(bx.div_euclid(wide), row, 337) * 0.22 + (noise2(fx * 0.07, fy * 0.08, 347) - 0.5) * 0.24 + (rough - 0.5) * 0.08;
+            if cx == 0 || cy == 0 {
+                t -= 0.34;
+            } else if cx == 1 || cy == 1 {
+                t += 0.14;
+            } else if cx == wide - 1 || cy == 15 {
+                t -= 0.12;
+            }
+            if up <= 2 {
+                t += 0.24;
+            } else if left <= 1 {
+                t += 0.1;
+            } else if right <= 1 || down <= 1 {
+                t -= 0.16;
+            }
+            ramp(&[0x3a363e, 0x5a5456, 0x807872, 0xa89e90, 0xcec4ae], t, x, y)
+        }
+        Skin::Carpet => {
+            if up <= 7 {
+                let gold = up == 2 || up == 7 || up == 4 && x.rem_euclid(14) < 5;
+                let t = if up <= 1 { 0.86 } else { 0.52 } + (rough - 0.5) * 0.16;
+                return ramp(if gold { &pal::BRASS } else { &pal::CRIMSON }, t + if gold { 0.16 } else { 0.0 }, x, y);
+            }
+            texture(Skin::Ashlar, x, y, [up.max(3), down, left, right])
+        }
+        Skin::Ruin => {
+            let (cx, cy) = (x.rem_euclid(32), y.rem_euclid(32));
+            let (nx, ny) = (x.div_euclid(32), y.div_euclid(32));
+            let mut t = 0.46 + hash2(nx, ny, 349) * 0.18 + (noise2(fx * 0.05, fy * 0.06, 351) - 0.5) * 0.32 + (rough - 0.5) * 0.1;
+            // Squares within squares, on some of them.
+            let d = (cx - 16).abs().max((cy - 16).abs());
+            if cx == 0 || cy == 0 {
+                t -= 0.34;
+            } else if cx == 1 || cy == 1 {
+                t += 0.14;
+            } else if hash2(nx, ny, 353) < 0.4 && (matches!(d, 9 | 10) || matches!(d, 5 | 6) && cx > 11 || d <= 1) {
+                t -= 0.22;
+            }
+            let damp = noise2(fx * 0.05, fy * 0.05, 359);
+            let lip = 2 + (noise2(fx * 0.2, 0.0, 367) * 5.0) as i32;
+            if up <= lip || damp > 0.74 {
+                return ramp(&[0x1e4028, 0x2c6034, 0x46843c, 0x72ac48, 0xaad468], t + if up <= 1 { 0.34 } else { 0.06 }, x, y);
+            }
+            if left <= 1 || right <= 1 || down <= 1 {
+                t -= 0.16;
+            }
+            ramp(&[0x2a3228, 0x454f3a, 0x6a7050, 0x969470, 0xc2bc94], t, x, y)
+        }
+        Skin::Reef => {
+            let mut t = 0.54 + (noise2(fx * 0.05, fy * 0.06, 373) - 0.5) * 0.44 + (rough - 0.5) * 0.12 - up.min(15) as f32 * 0.014;
+            let (gx, gy) = (x.div_euclid(15), y.div_euclid(12));
+            let (px, py) = (gx as f32 * 15.0 + 4.0 + hash2(gx, gy, 379) * 7.0, gy as f32 * 12.0 + 3.5 + hash2(gx, gy, 383) * 5.0);
+            let (r, d) = (1.0 + hash2(gx, gy, 389) * 2.4, (fx - px).span(fy - py));
+            if hash2(gx, gy, 397) < 0.62 && d < r + 1.0 {
+                t += if d < r { -0.4 } else { 0.14 };
+            }
+            // Whatever has settled on top.
+            let crust = 2 + (noise2(fx * 0.11, 0.0, 401) * 6.0) as i32;
+            if up <= crust {
+                let r = [&[0x7a2a40, 0xb8485a, 0xf0746c, 0xffa48c, 0xffd8c0], &[0x4a2a86, 0x7440bc, 0xa468e4, 0xd0a0fa, 0xf6e6ff], &[0x7a5a1c, 0xb48a2c, 0xe4bc48, 0xf8dc7c, 0xfff4c0], &[0x1c5a5a, 0x2c8a80, 0x50bca0, 0x90e0c0, 0xd8fae4]][(noise2(fx * 0.035, 1.0, 409) * 3.99) as usize];
+                return ramp(r, 0.74 - up as f32 * 0.08 + (rough - 0.5) * 0.3, x, y);
+            }
+            if left <= 1 || right <= 1 || down <= 1 {
+                t -= 0.18;
+            }
+            ramp(&[0x43304c, 0x6e4c62, 0xa0747a, 0xcfa494, 0xf0d6bc], t, x, y)
+        }
+        Skin::Panel => {
+            let (cx, cy) = (x.rem_euclid(48), y.rem_euclid(24));
+            let n = hash2(x.div_euclid(48), y.div_euclid(24), 419);
+            let mut t = 0.72 + (n - 0.5) * 0.14 + (rough - 0.5) * 0.04;
+            if cx == 0 || cy == 0 {
+                t = 0.24;
+            } else if cx == 1 || cy == 1 {
+                t += 0.14;
+            } else if matches!(cx, 4 | 44) && matches!(cy, 4 | 20) {
+                t -= 0.34;
+            } else if n > 0.76 && (12..36).contains(&cx) && (8..17).contains(&cy) {
+                t -= if cy % 3 == 0 { 0.46 } else { 0.14 };
+            }
+            if up == 4 || up == 5 {
+                return ramp(&pal::ORANGE, 0.6, x, y);
+            }
+            if up <= 1 {
+                t = 1.0;
+            } else if up == 6 || down <= 1 || right <= 1 {
+                t -= 0.3;
+            }
+            ramp(&[0x4a5268, 0x78829a, 0xa8b2c4, 0xd4dce6, 0xf8fafc], t, x, y)
+        }
+        Skin::Marble => {
+            // Clouds in the stone, and a few veins that come and go.
+            let v = noise2(fx * 0.013 + fy * 0.007, fy * 0.021, 421);
+            let slant = fx * 0.011 + fy * 0.019 + noise2(fx * 0.03, fy * 0.03, 431) * 0.9;
+            let vein = ((slant.fract() - 0.5).abs() - 0.0) * 50.0;
+            let there = noise2(fx * 0.02 + 9.0, fy * 0.02, 437);
+            let mut t = 0.86 + (rough - 0.5) * 0.05 + (v - 0.5) * 0.3;
+            if vein < (there - 0.4) * 5.0 {
+                t -= 0.44;
+            } else if vein < (there - 0.3) * 9.0 {
+                t -= 0.16;
+            }
+            if up <= 2 {
+                t = 1.0;
+            } else if up == 3 {
+                t -= 0.24;
+            } else if down <= 1 || right <= 1 {
+                t -= 0.36;
+            }
+            ramp(&[0x6a6878, 0x9a98a6, 0xc4c2cc, 0xe6e4e8, 0xfcfaf8], t, x, y)
+        }
+        Skin::Ember => {
+            // Plates that float next to each other: how much closer is the nearest one than the next?
+            let b = noise2(fx * 0.14, fy * 0.15, 439);
+            let q = v2(fx + (b - 0.5) * 9.0, fy + (noise2(fx * 0.13, fy * 0.12, 433) - 0.5) * 9.0);
+            let (gx, gy) = ((q.x / 34.0).floor() as i32, (q.y / 26.0).floor() as i32);
+            let (mut near, mut next, mut who) = (f32::MAX, f32::MAX, 0.0);
+            for j in gy - 1..=gy + 1 {
+                for i in gx - 1..=gx + 1 {
+                    let c = v2((i as f32 + 0.16 + 0.68 * hash2(i, j, 471)) * 34.0, (j as f32 + 0.16 + 0.68 * hash2(i, j, 473)) * 26.0);
+                    let d = (q - c).len();
+                    if d < near {
+                        (near, next, who) = (d, near, hash2(i, j, 477));
+                    } else {
+                        next = next.min(d);
+                    }
+                }
+            }
+            let (crack, hot) = (next - near, noise2(fx * 0.011, fy * 0.015, 443));
+            if up > 2 && crack < hot * 5.0 - 0.9 {
+                return lit(ramp(&[0x8a2410, 0xd0441a, 0xff7a24, 0xffb040, 0xffe890], 0.1 + hot * 0.9 - crack * 0.16, x, y), 220);
+            }
+            let mut t = 0.32 + who * 0.2 + (b - 0.5) * 0.3 + (rough - 0.5) * 0.14 + if up <= 2 { 0.3 } else { 0.0 };
+            if crack < 4.0 {
+                t -= 0.18;
+            }
+            ramp(&[0x18121a, 0x281e28, 0x3c303a, 0x564650, 0x78666e], t, x, y)
+        }
+        Skin::Cheese => {
+            let mut t = 0.66 + (noise2(fx * 0.04, fy * 0.04, 449) - 0.5) * 0.18 + (rough - 0.5) * 0.05;
+            let (gx, gy) = (x.div_euclid(46), y.div_euclid(36));
+            let r = 4.0 + hash2(gx, gy, 457) * 9.0;
+            let (px, py) = (gx as f32 * 46.0 + 14.0 + hash2(gx, gy, 461) * 18.0, gy as f32 * 36.0 + 14.0 + hash2(gx, gy, 463) * 8.0);
+            let d = (fx - px).span((fy - py) * 1.15);
+            if hash2(gx, gy, 467) < 0.7 && d < r {
+                t = 0.24 + (fy - py) / r * 0.2 + if d > r - 1.0 && fy > py { 0.4 } else { 0.0 };
+            }
+            if up <= 3 || left <= 3 || right <= 3 || down <= 3 {
+                t = if up <= 1 { 0.98 } else if up <= 3 { 0.8 } else { 0.34 };
+            }
+            ramp(&[0xa8641c, 0xd8942c, 0xf4bc44, 0xffd968, 0xfff0a8], t, x, y)
         }
     }
 }

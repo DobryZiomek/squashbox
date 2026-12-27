@@ -2,7 +2,6 @@
 //! clock, the card about whatever is being pointed at, the menu on things, and the first hints.
 
 use super::icons::{art, Icon};
-use super::pages::Page;
 use super::play::*;
 use super::store::Settings;
 use super::ui::*;
@@ -808,11 +807,10 @@ pub fn words(ui: &mut Ui, p: &Play, k: f32) {
     }
 }
 
-/// Small signs: time stopped, slow motion, following. And the way back to the Workshop.
-pub fn signs(ui: &mut Ui, p: &Play, shop: bool, asks: &mut Vec<Ask>) {
+/// Small signs: time stopped, slow motion, following. And the way back to whatever one was making.
+pub fn signs(ui: &mut Ui, p: &Play, back: Option<(&'static str, Ask)>, asks: &mut Vec<Ask>) {
     let mut x = 140;
-    if shop {
-        let s = "Workshop";
+    if let Some((s, ask)) = back {
         let r = rect(x, 9, font::width(s) + 27, 15);
         let go = ui.click(uid("to the workshop"), r);
         let on = ui.hover(uid("to the workshop"), r);
@@ -821,7 +819,7 @@ pub fn signs(ui: &mut Ui, p: &Play, shop: bool, asks: &mut Vec<Ask>) {
         ui.keycap(r.x + 2, r.y + 1, "M");
         ui.c.label(r.x + 20, r.y + 3, s, TEXT);
         if go {
-            asks.push(Ask::Open(Page::Workshop));
+            asks.push(ask);
         }
         x += r.w + 3;
     }

@@ -18,7 +18,7 @@ fn rock(m: &Map, p: V2) -> bool {
 }
 
 /// What must be true of every place, no matter who built it.
-fn faults(m: &Map) -> Vec<String> {
+pub(crate) fn faults(m: &Map) -> Vec<String> {
     let mut bad = Vec::new();
     let size = m.bounds;
     if !(size.is_finite() && size.x >= 1024.0 && size.y >= 720.0 && size.x <= 8192.0 && size.y <= 8192.0) {
@@ -202,7 +202,7 @@ fn wild_places_can_be_saved() {
 }
 
 /// Furnish a place, wait, and see what did not stay where it was put.
-fn restless(m: Map) -> Vec<String> {
+pub(crate) fn restless(m: Map) -> Vec<String> {
     let name = m.title();
     let water = m.pools.clone();
     let mut g = Game::new(Map { set: Set::default(), toys: vec![], ..m });
