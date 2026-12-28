@@ -120,7 +120,9 @@ everything there is.
 
 ## Play
 
-There is nothing to install. Unpack it and start it.
+There is nothing to install. [Download it](https://github.com/DobryZiomek/squashbox/releases), unpack
+it and start it. Version 0.4.0 is for Windows. For the other systems there is still 0.3.0, which has
+sixteen places, no place editor, and leaves the graphics card alone.
 
 | System | Start | Needs | Tried on |
 | --- | --- | --- | --- |
